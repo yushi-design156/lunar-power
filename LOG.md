@@ -211,3 +211,5 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 - 单堆改为不配储能 → 质量只由堆功率定（20 人仍 3.83 t），堆不够就是全时段停电
 - 修 overrides 打不进 `reactor_availability`（0.85 与 1.0 结果相同）→ 40 kWe 从 8 人掉到 7 人，加测试锁住
 - `npm test` **24/24**；`docs/demo.md`、`docs/one-pager.md`、`README.en.md`、`docs/results-v0.4.md` 全部按新数字重写；v0.1–v0.3 历史文档加「不要引用」横幅
+- 找收件人：核实 3 个公开邮箱（Oriti/NASA FSP、Abbud-Madrid/Mines 空间资源中心、Scott/NASA STMD 配电），三封一句话问题的信写好 → `docs/outreach_targets.md`；发送需本人邮箱，今天可发
+- 外部信号仍为 0：`~/bin/ship` → lunar-power **10/12**，缺「push 2 个提交」和回复
