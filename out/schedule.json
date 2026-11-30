@@ -1,0 +1,151 @@
+{
+ "antennas": [
+  1,
+  2,
+  4,
+  8,
+  16,
+  32,
+  64,
+  128,
+  256,
+  512
+ ],
+ "stations": {
+  "beijing": {
+   "passes": 357717,
+   "visible_min": 1965864.0,
+   "n1_served_min": 10080.0,
+   "n1_lost_pct": 99.49,
+   "n2_served_min": 20160.0,
+   "n2_lost_pct": 98.97,
+   "n4_served_min": 40319.3,
+   "n4_lost_pct": 97.95,
+   "n8_served_min": 80639.0,
+   "n8_lost_pct": 95.9,
+   "n16_served_min": 161272.7,
+   "n16_lost_pct": 91.8,
+   "n32_served_min": 322513.3,
+   "n32_lost_pct": 83.59,
+   "n64_served_min": 644489.7,
+   "n64_lost_pct": 67.22,
+   "n128_served_min": 1280295.0,
+   "n128_lost_pct": 34.87,
+   "n256_served_min": 1965864.0,
+   "n256_lost_pct": 0.0,
+   "n512_served_min": 1965864.0,
+   "n512_lost_pct": 0.0
+  },
+  "kashi": {
+   "passes": 348861,
+   "visible_min": 1938684.7,
+   "n1_served_min": 10080.0,
+   "n1_lost_pct": 99.48,
+   "n2_served_min": 20160.0,
+   "n2_lost_pct": 98.96,
+   "n4_served_min": 40319.7,
+   "n4_lost_pct": 97.92,
+   "n8_served_min": 80638.0,
+   "n8_lost_pct": 95.84,
+   "n16_served_min": 161264.7,
+   "n16_lost_pct": 91.68,
+   "n32_served_min": 322461.7,
+   "n32_lost_pct": 83.37,
+   "n64_served_min": 644301.7,
+   "n64_lost_pct": 66.77,
+   "n128_served_min": 1278880.0,
+   "n128_lost_pct": 34.03,
+   "n256_served_min": 1938684.7,
+   "n256_lost_pct": 0.0,
+   "n512_served_min": 1938684.7,
+   "n512_lost_pct": 0.0
+  },
+  "sanya": {
+   "passes": 224305,
+   "visible_min": 1210247.0,
+   "n1_served_min": 10079.0,
+   "n1_lost_pct": 99.17,
+   "n2_served_min": 20157.3,
+   "n2_lost_pct": 98.33,
+   "n4_served_min": 40310.7,
+   "n4_lost_pct": 96.67,
+   "n8_served_min": 80611.3,
+   "n8_lost_pct": 93.34,
+   "n16_served_min": 161158.0,
+   "n16_lost_pct": 86.68,
+   "n32_served_min": 321742.3,
+   "n32_lost_pct": 73.42,
+   "n64_served_min": 638250.0,
+   "n64_lost_pct": 47.26,
+   "n128_served_min": 1168766.0,
+   "n128_lost_pct": 3.43,
+   "n256_served_min": 1210247.0,
+   "n256_lost_pct": 0.0,
+   "n512_served_min": 1210247.0,
+   "n512_lost_pct": 0.0
+  }
+ },
+ "total": {
+  "n1": {
+   "served_min": 30239.0,
+   "capacity_min": 30240.0,
+   "utilization_pct": 100.0,
+   "lost_pct": 99.41
+  },
+  "n2": {
+   "served_min": 60477.3,
+   "capacity_min": 60480.0,
+   "utilization_pct": 100.0,
+   "lost_pct": 98.82
+  },
+  "n4": {
+   "served_min": 120949.7,
+   "capacity_min": 120960.0,
+   "utilization_pct": 100.0,
+   "lost_pct": 97.64
+  },
+  "n8": {
+   "served_min": 241888.3,
+   "capacity_min": 241920.0,
+   "utilization_pct": 100.0,
+   "lost_pct": 95.27
+  },
+  "n16": {
+   "served_min": 483695.3,
+   "capacity_min": 483840.0,
+   "utilization_pct": 100.0,
+   "lost_pct": 90.54
+  },
+  "n32": {
+   "served_min": 966717.3,
+   "capacity_min": 967680.0,
+   "utilization_pct": 99.9,
+   "lost_pct": 81.1
+  },
+  "n64": {
+   "served_min": 1927041.3,
+   "capacity_min": 1935360.0,
+   "utilization_pct": 99.6,
+   "lost_pct": 62.32
+  },
+  "n128": {
+   "served_min": 3727941.0,
+   "capacity_min": 3870720.0,
+   "utilization_pct": 96.3,
+   "lost_pct": 27.11
+  },
+  "n256": {
+   "served_min": 5114795.7,
+   "capacity_min": 7741440.0,
+   "utilization_pct": 66.1,
+   "lost_pct": 0.0
+  },
+  "n512": {
+   "served_min": 5114795.7,
+   "capacity_min": 15482880.0,
+   "utilization_pct": 33.0,
+   "lost_pct": 0.0
+  },
+  "visible_min": 5114795.7
+ }
+}
