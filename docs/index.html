@@ -1,821 +1,99 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
+<html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>月球南极电力基地模拟器 v1.0 · Lunar South Pole Power Simulator</title>
+<title>地面站过境丢失报告 v0.2 · 2000 颗 Starlink / 3 站 / 7 天</title>
 <style>
-  :root{
-    --bg:#08090c; --panel:#0f1116; --panel2:#14171e; --line:#232732;
-    --ink:#e8ecf4; --dim:#8b93a7; --faint:#5a6274;
-    --ok:#6ee7a8; --warn:#ffb454; --bad:#ff6b6b; --acc:#5ad1ff; --vio:#a78bfa;
-    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
-    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55}
-  body{background-image:radial-gradient(1200px 600px at 80% -10%,#141c2b 0%,transparent 60%),radial-gradient(900px 500px at 0% 100%,#141a16 0%,transparent 55%)}
-  .wrap{max-width:1240px;margin:0 auto;padding:28px 22px 60px}
-  header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:1px solid var(--line);padding-bottom:16px}
-  h1{font-size:22px;margin:0;letter-spacing:.2px;font-weight:600}
-  h1 small{display:block;font-size:12px;color:var(--dim);font-weight:400;letter-spacing:1.2px;text-transform:uppercase;margin-top:6px}
-  .meta{font-family:var(--mono);font-size:11px;color:var(--faint);text-align:right;line-height:1.8}
-  .meta b{color:var(--dim);font-weight:500}
-  .grid{display:grid;grid-template-columns:302px 1fr;gap:18px;margin-top:20px}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
-  .panel h2{font-size:12px;margin:0;padding:13px 16px;border-bottom:1px solid var(--line);color:var(--dim);letter-spacing:1px;text-transform:uppercase;font-weight:600}
-  .panel .body{padding:14px 16px}
-  .ctl{margin-bottom:16px}
-  .ctl>label{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:7px}
-  .ctl>label b{font-family:var(--mono);color:var(--ink);font-weight:500}
-  .seg{display:flex;gap:4px;flex-wrap:wrap}
-  .seg button{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--dim);padding:7px 6px;border-radius:6px;font-size:12px;cursor:pointer;font-family:var(--sans);transition:.12s}
-  .seg button:hover{color:var(--ink);border-color:#333a49}
-  .seg button.on{background:#1b2733;border-color:var(--acc);color:var(--acc)}
-  input[type=range]{width:100%;-webkit-appearance:none;height:3px;background:var(--line);border-radius:3px;outline:none}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--acc);border:none;cursor:pointer;box-shadow:0 0 0 3px #5ad1ff22}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px 14px}
-  .kpi .k{font-size:11px;color:var(--dim);letter-spacing:.6px}
-  .kpi .v{font-family:var(--mono);font-size:24px;margin-top:4px;line-height:1.2}
-  .kpi .s{font-size:11px;color:var(--faint);margin-top:3px;font-family:var(--mono)}
-  .kpi.bad .v{color:var(--bad)} .kpi.warn .v{color:var(--warn)} .kpi.ok .v{color:var(--ok)}
-  .chartbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px 8px}
-  .chartbox .t{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:6px;letter-spacing:.5px}
-  .chartbox .t span:last-child{font-family:var(--mono);color:var(--faint)}
-  canvas{display:block;width:100%}
-  table{width:100%;border-collapse:collapse;font-size:12px}
-  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{color:var(--faint);font-weight:500;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
-  td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
-  .tag{display:inline-block;font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--dim)}
-  .tag.A{color:var(--ok);border-color:#2c4d3d} .tag.B{color:var(--warn);border-color:#4d3f2c}
-  .tag.C{color:var(--bad);border-color:#4d2c2c} .tag.U{color:var(--faint)}
-  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .note{font-size:11px;color:var(--faint);line-height:1.7}
-  .note b{color:var(--dim);font-weight:500}
-  ul{margin:6px 0 0;padding-left:18px} li{margin:3px 0}
-  .foot{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .btn{background:#16202b;border:1px solid #2b3c4d;color:var(--acc);padding:8px 12px;border-radius:6px;font-size:12px;cursor:pointer;font-family:var(--mono)}
-  .btn:hover{background:#1b2836}
-  code{font-family:var(--mono);font-size:11px;background:#12151c;border:1px solid var(--line);padding:2px 5px;border-radius:4px;color:#b9c3d6}
-  .bar{height:8px;background:#171b23;border-radius:4px;overflow:hidden;display:flex;margin:8px 0 4px}
-  .bar i{display:block;height:100%}
-  .legend{display:flex;gap:12px;font-size:11px;color:var(--dim);font-family:var(--mono);flex-wrap:wrap}
-  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
-  @media(max-width:900px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.row2,.foot{grid-template-columns:1fr}}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header>
-    <h1>月球南极电力基地模拟器
-      <small>Lunar South Pole Power Simulator · v0.1</small>
-    </h1>
-    <div class="meta">
-      <b>数据截止</b> 2026-11-30<br>
-      <b>参数</b> 34 项（未知 1 项）<br>
-      <b>仿真</b> 逐小时 × 30 天 = 720 h<br>
-      <b>范围</b> 只做电力
-    </div>
-  </header>
+:root{--bg:#0b0d10;--fg:#e8eaed;--dim:#9aa0a6;--line:#24282e;--acc:#7ee787;--warn:#ffb86b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 -apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:48px 22px 90px}
+h1{font-size:27px;line-height:1.3;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:17px;margin:44px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+p{margin:12px 0;color:#cfd3d8}
+.kicker{color:var(--dim);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px}
+.hero{display:flex;gap:26px;flex-wrap:wrap;margin:26px 0 8px;padding:22px;border:1px solid var(--line);border-radius:12px;background:#101317}
+.hero div{flex:1;min-width:150px}
+.hero b{display:block;font:600 30px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--acc);letter-spacing:-.02em}
+.hero span{font-size:12px;color:var(--dim)}
+table{width:100%;border-collapse:collapse;margin:14px 0;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-weight:500;font-size:12px}
+code{font:12.5px/1.5 ui-monospace,Menlo,monospace;background:#16191e;padding:2px 6px;border-radius:4px;color:#d2d6dc}
+pre{background:#16191e;border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace;color:#cfd3d8}
+.note{border-left:3px solid var(--warn);padding:2px 0 2px 14px;color:#c9cdd2;font-size:13.5px;margin:16px 0}
+ul{padding-left:20px;color:#cfd3d8} li{margin:6px 0}
+a{color:var(--acc)}
+footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px}
+</style></head><body><div class="wrap">
 
-  <div class="grid">
-    <!-- 左：控制 -->
-    <div>
-      <div class="panel">
-        <h2>场景 / Scenario</h2>
-        <div class="body">
-          <div class="ctl">
-            <label>供电方式 <b id="l-mode">hybrid</b></label>
-            <div class="seg" id="seg-mode">
-              <button data-v="solar+battery">光伏+电池</button>
-              <button data-v="reactor">核裂变堆</button>
-              <button data-v="hybrid" class="on">混合</button>
-            </div>
-          </div>
-          <div class="ctl">
-            <label>站点 <b id="l-site">Shackleton</b></label>
-            <div class="seg" id="seg-site">
-              <button data-v="shackleton" class="on">Shackleton</button>
-              <button data-v="linked">两址相连</button>
-              <button data-v="best">Site A1</button>
-            </div>
-          </div>
-          <div class="ctl">
-            <label>光伏配法 <b id="l-sizing">按平均出力</b></label>
-            <div class="seg" id="seg-sizing">
-              <button data-v="mean" class="on">按平均出力</button>
-              <button data-v="peak">按照亮时满负荷</button>
-            </div>
-          </div>
-          <div class="ctl">
-            <label>驻留人数 <b><span id="v-persons">4</span> 人</b></label>
-            <input type="range" id="r-persons" min="0" max="12" step="1" value="8">
-          </div>
-          <div class="ctl">
-            <label>反应堆功率 <b><span id="v-reactor">100</span> kWe</b></label>
-            <input type="range" id="r-reactor" min="20" max="100" step="10" value="20">
-          </div>
-          <div class="ctl">
-            <label>ISRU 取水负荷 <b><span id="v-isru">0</span> kW（占空比 0.5）</b></label>
-            <input type="range" id="r-isru" min="0" max="100" step="10" value="0">
-          </div>
-          <div class="note" style="margin-top:-4px">
-            默认 ISRU 取水功率在 <code>parameters.json</code> 里是「未知」，所以默认 0；
-            不是"不需要"，是"没有可靠数字"。
-          </div>
-        </div>
-      </div>
+<div class="kicker">过境丢失报告 · v0.2 · 2026-11-30</div>
+<h1>一副天线，一个站，7 天丢掉 97.3% 的可见卫星分钟</h1>
+<p>用公开 TLE 把 2,000 颗 Starlink 在 3 个中国地面站上跑了 7 天：173,729 次过境，北京站 7 天里每一分钟都有星可见，峰值同时 <b style="color:var(--warn)">60 颗</b>。一副天线的站同一时刻只能跟一颗——其余的在窗口里就没了。这不是估算，是可复现的逐条过境表。</p>
 
-      <div class="panel" style="margin-top:14px">
-        <h2>质量构成 / Mass</h2>
-        <div class="body">
-          <div class="legend" id="mass-legend"></div>
-          <div class="bar" id="mass-bar"></div>
-          <div class="note" id="mass-note"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 右：结果 -->
-    <div>
-      <div class="kpis">
-        <div class="kpi" id="k-blackout"><div class="k">停电小时</div><div class="v">—</div><div class="s">30 天内</div></div>
-        <div class="kpi" id="k-unmet"><div class="k">未供电能量</div><div class="v">—</div><div class="s">kWh</div></div>
-        <div class="kpi" id="k-soc"><div class="k">电池最低 SOC</div><div class="v">—</div><div class="s">可用容量归一</div></div>
-        <div class="kpi" id="k-mass"><div class="k">发射质量</div><div class="v">—</div><div class="s">t / 着陆器 15 t</div></div>
-      </div>
-
-      <div class="chartbox">
-        <div class="t"><span>供给 vs 负荷（每小时，红 = 停电）</span><span id="c1-note"></span></div>
-        <canvas id="c1" height="200"></canvas>
-      </div>
-
-      <div class="chartbox" style="margin-top:12px">
-        <div class="t"><span>电池 SOC</span><span id="c2-note"></span></div>
-        <canvas id="c2" height="110"></canvas>
-      </div>
-
-      <div class="chartbox" style="margin-top:12px">
-        <div class="t"><span>人数扫描：这套电源最多养几个人（电池不随人数放大）</span><span id="c3-note"></span></div>
-        <canvas id="c3" height="150"></canvas>
-      </div>
-
-      <div class="panel" style="margin-top:14px">
-        <h2>同一批参数下的三种方案 / Three modes</h2>
-        <div class="body" style="padding:6px 10px 10px">
-          <table id="t-modes">
-            <thead><tr><th>方案</th><th class="n">停电 h</th><th class="n">未供电 kWh</th><th class="n">最低 SOC</th><th class="n">总质量 t</th><th class="n">占着陆器</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 假设面板 -->
-  <div class="panel" style="margin-top:16px">
-    <h2>这次计算用到的假设（每一个都能追到来源）</h2>
-    <div class="body" style="padding:6px 10px 12px">
-      <table id="t-assume">
-        <thead><tr><th>假设</th><th class="n">值</th><th>单位</th><th>来源</th><th>可信度</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <div class="note" style="margin-top:10px">
-        A = 本次打开原文抽到数字 ｜ B = 二手或旧技术 ｜ C = 假设或本模型推算。
-        任何 C 级数字都不能当结论用，只能当"这个方向值得算"。
-      </div>
-    </div>
-  </div>
-
-  <div class="foot">
-    <div class="panel">
-      <h2>本来要 5 个最不确定的参数</h2>
-      <div class="body">
-        <table id="t-top"><thead><tr><th>参数</th><th class="n">值</th><th>可信度</th></tr></thead><tbody></tbody></table>
-      </div>
-    </div>
-    <div class="panel">
-      <h2>10 个「未知」参数（模型里当 0 / 不参与）</h2>
-      <div class="body">
-        <div class="note" id="unknowns"></div>
-        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn" id="btn-json">导出本场景 JSON</button>
-          <button class="btn" id="btn-cmd">复制复核命令</button>
-        </div>
-        <div class="note" id="cmdout" style="margin-top:8px"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel" style="margin-top:16px">
-    <h2>模型边界：什么会被推翻</h2>
-    <div class="body note">
-      <b>这个模型不算的：</b>散热器质量（100 kWe 堆要排约 300 kW 热，可能再加数吨）、月夜低温对电池容量的影响、发射成本、反应堆寿命与降额、月尘年沉积速率、通信与探测车负荷、医疗/食物/居住。<br>
-      <b>最可能被推翻的两条：</b>① 每人 2.5 kWe 是从 1993 年 4 人舱 10 kWe 反推的（C 级），换成 BVAD 的表可能整体翻倍；② 光伏面积按"平均出力=负荷"配还是按"照亮时满负荷"配，同址能差几百小时停电——这不是模型误差，是设计选择，界面上可以自己切。
-      <br><b>谁该看这个：</b>要判断"月球基地该买 20 kWe 还是 100 kWe 堆、要不要为光伏多付几吨质量"的人。
-    </div>
-  </div>
+<div class="hero">
+<div><b>97.3%</b><span>北京站被单天线丢掉的卫星分钟（356,813 / 366,893）</span></div>
+<div><b>173,729</b><span>3 站 7 天过境总数</span></div>
+<div><b>60</b><span>北京站峰值同时可见卫星数</span></div>
 </div>
 
-<script>
-const PARAMETERS = {"meta":{"project":"lunar-power","version":"0.2","asof":"2026-11-30","scope":"只用电力。医疗/食物/健身等属其他任务包。","rules":"每个参数必须有 source；查不到写 null + type=未知；type ∈ {工程规格, 研究估计, 推算, 假设, 未知}","count":34},"params":[{"id":"solar_insolation","name":"月面太阳辐照度","name_en":"solar irradiance at the Moon","min":1361,"typical":1361,"max":1361,"unit":"W/m2","source":"https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html","confidence":"高","type":"工程规格","note":"NASA Moon Fact Sheet：Solar irradiance 1361.0 W/m2。无大气衰减；入射角与地形遮挡另算。"},{"id":"reactor_power","name":"反应堆电功率","name_en":"reactor electrical power","min":20,"typical":100,"max":100,"unit":"kWe","source":"https://www.ans.org/news/article-7674/nasa-doe-solidify-collaboration-on-a-lunar-surface-reactor/","confidence":"高","type":"工程规格","note":"NASA/DOE FSP：100 kWe、闭式布雷顿、可用 15 t 级着陆器、目标 2029Q4 前具备发射条件；LR-1 是 20 kWe 小堆，2026-11-23 招标。"},{"id":"reactor_power_lr1","name":"LR-1 电功率","name_en":"LR-1 electrical power","min":20,"typical":20,"max":20,"unit":"kWe","source":"https://www.nasa.gov/directorates/rtmd/nasa-seeks-partners-to-design-first-nuclear-reactor-for-the-moon/","confidence":"高","type":"工程规格","note":"NASA 原文：LR-1 will generate 20 kilowatts of electricity（约合 16 户美国家庭年用电）。"},{"id":"reactor_specific_mass","name":"反应堆系统比质量","name_en":"specific mass","min":26,"typical":87,"max":95,"unit":"kg/kWe","source":"https://ntrs.nasa.gov/api/citations/19920022864/downloads/19920022864.pdf","confidence":"中","type":"研究估计","note":"SP-100 布雷顿 100 kWe：8,651–9,506 kg（87–95 kg/kWe）；550 kWe：14,337 kg（26 kg/kWe）。BVAD 引用 Mason(1992) 为 8,708 kg/100 kWe = 87.1。1992 年研究，未含着陆器与屏蔽差异。"},{"id":"reactor_life","name":"反应堆设计寿命","name_en":"design life","min":5,"typical":10,"max":15,"unit":"年","source":"https://www.nasa.gov/exploration-systems-development-mission-directorate/fission-surface-power/","confidence":"中","type":"工程规格","note":"NASA FSP 页原文：at least 40 kilowatts… enough to continuously run 30 households for ten years（十年是设计目标）。Kilopower 2018（NTRS 20180000691）：Produces from 1 to 10 kilowatts, continuously for 10 years or more。下限 5 年取早期概念研究，上限 15 年无来源、仅为范围外推，不得单独引用。"},{"id":"reactor_availability","name":"反应堆可用率","name_en":"availability / capacity factor","min":null,"typical":0.95,"max":null,"unit":"-","source":"","confidence":"低","type":"假设","note":"无公开数据。0.95 是工程惯例假设，不是事实。仿真里必须能改。"},{"id":"brayton_efficiency","name":"布雷顿循环效率","name_en":"closed Brayton efficiency","min":0.25,"typical":0.28,"max":0.3,"unit":"-","source":"https://ntrs.nasa.gov/api/citations/19920022864/downloads/19920022864.pdf","confidence":"低","type":"研究估计","note":"SP-100 性能表内有约 0.26–0.28 的效率列，但 PDF 表格列名未能逐列核对，故只作区间使用。"},{"id":"reactor_heat_ratio","name":"散热功率比（热/电）","name_en":"heat rejection per kWe","min":2.97,"typical":3.1,"max":3.24,"unit":"kWt/kWe","source":"https://ntrs.nasa.gov/api/citations/20070001076/downloads/20070001076.pdf","confidence":"高","type":"工程规格","note":"NASA/CR-2006-214388 表 V：25 kWe→81 kWt（3.24）、50 kWe→155 kWt（3.10）、100 kWe→297 kWt（2.97）。即约 31–34% 热电转换效率，其余全部要排掉。"},{"id":"radiator_specific_mass","name":"散热系统比质量","name_en":"heat rejection system specific mass","min":2.0,"typical":2.79,"max":13.0,"unit":"kg/kWt","source":"https://ntrs.nasa.gov/api/citations/20070001076/downloads/20070001076.pdf","confidence":"高","type":"研究估计","note":"同文 100 kWe 方案：HRS 总质量 829.1 kg 排 297 kWt = 2.79 kg/kWt（面板 3.8 kg/m2，含泵/管/MLI 5.4 kg/m2）。下限 2.0 取先进轻质面板（<3 kg/m2，ISNPS 2023），上限 13.0 取 1990 年代热管散热器 13–18 kg/kW(300K)，即两代技术之差。"},{"id":"solar_cell_efficiency","name":"太阳能电池效率","name_en":"cell efficiency (BOL)","min":0.2,"typical":0.28,"max":0.3,"unit":"-","source":"https://ntrs.nasa.gov/api/citations/20240003496/downloads/TM-20240003496.pdf","confidence":"高","type":"工程规格","note":"TM-2024 提到 mPower DS200 硅电池 BOL 效率 20%；三结砷化镓约 28–30%（未在本文件逐条引用，按行业值记为上限）。"},{"id":"array_specific_power","name":"太阳能阵比功率","name_en":"array specific power","min":1,"typical":30,"max":200,"unit":"W/kg","source":"https://www.nasa.gov/wp-content/uploads/2025/02/3-soa-power-2024.pdf","confidence":"高","type":"研究估计","note":"NASA SOTA 2024 图 3.3：在役任务聚在 ~30 W/kg，实测上限 200 W/kg，下限 1 W/kg。"},{"id":"dust_degradation","name":"月尘导致的出力损失","name_en":"dust-induced power loss","min":null,"typical":0.4,"max":null,"unit":"-","source":"https://ntrs.nasa.gov/api/citations/20240003496/downloads/TM-20240003496.pdf","confidence":"高","type":"研究估计","note":"2 mg/cm² 的 MLS-1 模拟月尘落在硅电池上，出力下降近 40%。只测了硅电池；其他电池需实测。"},{"id":"dust_accumulation","name":"月尘沉积速率","name_en":"dust accumulation rate","min":0.02,"typical":0.1,"max":1.0,"unit":"mg/cm2/年","source":"https://ntrs.nasa.gov/api/citations/20240003496/downloads/TM-20240003496.pdf","confidence":"中","type":"研究估计","note":"TM-2024（NTRS 20240003496）原文：自然沉积约 0.1 mg/cm²/年（约每 1,000 年 1 mm）；单次着陆扬尘事件可 >1 mg/cm²，故上限取 1.0。下限 0.02 为文献下限外推。自然速率高、人工扰动速率低可信，都会改变清洗周期结论。"},{"id":"dust_loss_per_mg","name":"每 mg/cm2 月尘的出力损失","name_en":"power loss per mg/cm2 dust","min":null,"typical":0.2,"max":null,"unit":"-","source":"https://ntrs.nasa.gov/api/citations/20240003496/downloads/TM-20240003496.pdf","confidence":"高","type":"研究估计","note":"由 2 mg/cm² → 近 40% 线性外推得 0.20/mg，只适用于硅电池低覆盖量区间；实际为指数衰减，覆盖量高时误差大。"},{"id":"battery_specific_energy","name":"电池比能量","name_en":"battery specific energy","min":200,"typical":240,"max":270,"unit":"Wh/kg","source":"https://www.nasa.gov/wp-content/uploads/2025/02/3-soa-power-2024.pdf","confidence":"高","type":"工程规格","note":"SOTA 2024：老一代 18650 低于 200 Wh/kg，最新电芯均超 240；21700 电芯 240–270 Wh/kg。这是电芯级，不含 pack 与热控。"},{"id":"battery_pack_overhead","name":"电池包附加质量","name_en":"pack + thermal overhead","min":0.2,"typical":0.3,"max":0.5,"unit":"-","source":"","confidence":"低","type":"假设","note":"电芯到电池包的结构/热控/BMS 附加质量。无公开统一数据，按 20–50% 假设。"},{"id":"battery_roundtrip","name":"电池往返效率","name_en":"round-trip efficiency","min":0.85,"typical":0.9,"max":0.95,"unit":"-","source":"","confidence":"低","type":"假设","note":"典型锂离子 85–95%，无本项目专用来源。"},{"id":"battery_dod","name":"放电深度","name_en":"depth of discharge","min":0.6,"typical":0.8,"max":0.9,"unit":"-","source":"","confidence":"低","type":"假设","note":"为保循环寿命常用 80% DoD。无本项目专用来源。"},{"id":"battery_low_temp","name":"低温可用容量","name_en":"capacity at low temperature","min":0.6,"typical":0.7,"max":0.8,"unit":"-","source":"https://www.large-battery.com/2025/05/low-temperature-performance-nmc-vs-lithium-batteries.html","confidence":"低","type":"研究估计","note":"-20 ℃ 时 NMC 约保留 60–80% 容量（行业二级资料，非一手论文）。月夜内部温度可低至 -40 ℃ 以下，更低温度无数据；且低温充电需先加热，本参数不含加热功耗。必须用具体电芯数据表替换后才能用于结论。"},{"id":"crew_systems_power","name":"乘员系统功率（每 4 人舱）","name_en":"crew systems power per 4-crew habitat","min":null,"typical":6.0,"max":null,"unit":"kWe","source":"https://ntrs.nasa.gov/api/citations/19930006334/downloads/19930006334.pdf","confidence":"中","type":"研究估计","note":"NASA 1993 月球前哨研究：4 人驻留 45 天，舱内 10 kWe 昼 / 9 kWe 夜；分配为乘员系统 6.0、航电 1.8、实验 1.0 kWe。1993 年技术，现代可能更低。"},{"id":"crew_power_per_person","name":"每人综合用电（推算）","name_en":"power per crew member (derived)","min":1.5,"typical":2.5,"max":4.0,"unit":"kWe","source":"https://ntrs.nasa.gov/api/citations/19930006334/downloads/19930006334.pdf","confidence":"低","type":"推算","note":"由 10 kWe / 4 人 = 2.5 kWe 推算；下限=乘员系统 6.0/4，上限=若含 ISRU 与实验。属推算，不是实测。"},{"id":"habitat_thermal","name":"栖息地热控电耗","name_en":"habitat thermal control power","min":0.6,"typical":1.2,"max":2.0,"unit":"kWe","source":"https://ntrs.nasa.gov/api/citations/20210024855/downloads/BVAD_2.15.22-final.pdf","confidence":"低","type":"推算","note":"BVAD 表 3-2：ISS 热控系统电耗 8.72 kW（整站、约 6 人、420 m³）；ISS EATCS 每座 PVR 可排 14 kW 热。按「热控电耗 ≈ 排热量的 10–15%、4 人舱总电 10 kWe」推算为 0.6–2.0 kWe。是推算，不是月面实测。"},{"id":"isru_water_power","name":"ISRU 水冰提取功率","name_en":"ISRU water extraction power","min":11.8,"typical":22,"max":68,"unit":"kWe","source":"https://ntrs.nasa.gov/api/citations/20210016820/downloads/WaterMiningArchitecture_PTMSS2021_Kleinhenz.pdf","confidence":"中","type":"研究估计","note":"Kleinhenz 2021（PTMSS，NTRS 20210016820）：10 t 氧气 / 225 天方案总电功率 68 kW；其中采矿功率永久阴影区约 22 kW、受照坡面约 46 kW，电解制氧约 11.8 kW。三值取整后作为区间。只覆盖「挖掘—加热—电解」路线，冷阱路线不同。"},{"id":"isru_duty_cycle","name":"ISRU 占空比","name_en":"ISRU duty cycle","min":0.3,"typical":0.6,"max":0.9,"unit":"-","source":"https://ntrs.nasa.gov/api/citations/20210016820/downloads/WaterMiningArchitecture_PTMSS2021_Kleinhenz.pdf","confidence":"低","type":"推算","note":"由上述案例反推：10 t O2 需 225 天生产，占一年约 62%，取 0.6 为典型；0.3 对应设备故障与维护，0.9 对应设计目标值。属推算。"},{"id":"rover_charge_power","name":"探测车充电功率","name_en":"rover charging power","min":null,"typical":null,"max":null,"unit":"kWe","source":"https://ntrs.nasa.gov/api/citations/20230008341/downloads/Radioisotope%20Heating%20Final.pdf","confidence":"未知","type":"未知","note":"NASA LTV 论文（NTRS 20230008341）给了约束但没给功率：10 年设计寿命、最坏月夜 125 h、20 km 连续行驶、电池尺寸由行驶需求决定。缺 kWh 与充电曲线，不填数。查法：NASA LTVS 需求文件或厂商白皮书。"},{"id":"comms_power","name":"通信（含中继）功率","name_en":"communications power","min":0.15,"typical":0.35,"max":1.0,"unit":"kWe","source":"https://ntrs.nasa.gov/api/citations/20210024855/downloads/BVAD_2.15.22-final.pdf","confidence":"低","type":"推算","note":"三个锚点：BVAD 表 3-2 ISS 通信与跟踪系统 2.90 kW（整站级）；LunaNet 中继星参考设计整星约 600 W（卫星级）；月面用户终端应低于两者，按 0.15–1.0 kWe 推算。无月面终端实测。"},{"id":"science_power","name":"科研载荷功率","name_en":"science payload power","min":null,"typical":1.0,"max":null,"unit":"kWe","source":"https://ntrs.nasa.gov/api/citations/19930006334/downloads/19930006334.pdf","confidence":"中","type":"研究估计","note":"1993 研究给出实验 1.0 kWe。现代载荷差异大，作量级参考。"},{"id":"illum_shackleton","name":"Shackleton 边缘平均光照占比（最差月昼）","name_en":"average illumination fraction, worst lunar day","min":0.71,"typical":0.71,"max":0.71,"unit":"-","source":"https://ntrs.nasa.gov/api/citations/20070034951/downloads/20070034951.pdf","confidence":"高","type":"研究估计","note":"Fincannon 2007（NASA/TM-2007-215025）：Shackleton 坑缘最差月昼 0.71，需储能 73–117 h。"},{"id":"illum_linked","name":"两址相连后光照占比","name_en":"linked two-site illumination fraction","min":0.84,"typical":0.84,"max":0.84,"unit":"-","source":"https://ntrs.nasa.gov/api/citations/20070034951/downloads/20070034951.pdf","confidence":"高","type":"研究估计","note":"同文：Shackleton 与约 10 km 外一址相连，平均光照 0.71→0.84，储能 117→68 h。"},{"id":"illum_best_site","name":"南极最优站点年均可照","name_en":"annual average illumination at best site","min":0.9,"typical":0.95,"max":0.95,"unit":"-","source":"https://ntrs.nasa.gov/api/citations/20070034951/downloads/20070034951.pdf","confidence":"中","type":"研究估计","note":"Clementine 数据时代 Site A1：年均约 95%，单月昼 >90%，年阴影 50–60 h；后续分析同址为 91%（月昼2）/71%（月昼1）。年代早，需 LOLA 复核。"},{"id":"storage_hours_required","name":"所需储能时长（Shackleton 单址）","name_en":"required storage hours","min":68,"typical":117,"max":117,"unit":"h","source":"https://ntrs.nasa.gov/api/citations/20070034951/downloads/20070034951.pdf","confidence":"高","type":"研究估计","note":"最差月昼 73–117 h（取决于电源类型）；两址相连降到 68 h。这是本项目储能规模的第一约束。"},{"id":"surface_temp_range","name":"南极表面温度范围","name_en":"surface temperature range","min":35,"typical":152,"max":300,"unit":"K","source":"https://ntrs.nasa.gov/api/citations/20210016820/downloads/WaterMiningArchitecture_PTMSS2021_Kleinhenz.pdf","confidence":"中","type":"研究估计","note":"Kleinhenz 2021 表：永久阴影区（PSR）最低/最高/散热器设计温度 50/120/85 K；受照坡面 100/300/152 K。LRO Diviner 在 PSR 实测最低约 35 K（公开报道，本文件未逐条核到原文页）。散热器按环境温度选型时必须用该值，不能用 250 K 地球轨道惯例。"},{"id":"lander_payload","name":"重型着陆器运力","name_en":"heavy-class lander payload","min":null,"typical":15000,"max":15000,"unit":"kg","source":"https://www.ans.org/news/article-7674/nasa-doe-solidify-collaboration-on-a-lunar-surface-reactor/","confidence":"高","type":"工程规格","note":"ANS 引 NASA/DOE：设计者可假设使用最多 15 公吨的重型着陆器。这是 100 kWe 电源方案的质量上限。"},{"id":"launch_cost","name":"发射成本","name_en":"launch cost","min":1000,"typical":2720,"max":10000,"unit":"USD/kg","source":"https://www.spacex.com/vehicles/falcon-9/","confidence":"中","type":"推算","note":"典型值 2,720 USD/kg = Falcon 9 公开价 62 M USD ÷ 22.8 t 到 LEO（2018 价目；2026-02 已上调至约 74 M USD/次，约 3,246 USD/kg，媒体口径 B 级待核对）。下限 1,000 是 Starship 目标值（C 级，未实现）；上限 10,000 对应一次性中型火箭。注意：这是到 LEO，不是到月面；月面着陆另加着陆器与下降级成本，未知。"}]};
-/**
- * lunar-power / sim.js
- * 月球南极电力基地模拟器 —— 仿真核心。
- *
- * 设计纪律：
- *  1. 这个文件里没有任何物理数字。所有数字来自传入的 params（最终来自 parameters.json）。
- *  2. 光照是"每小时一个数"的数组，不假设 14 天昼 / 14 天夜。
- *  3. 查不到的参数由调用方给 null；本文件遇到 null 直接抛错，不悄悄用默认值。
- *
- * 单位约定：功率 kW，能量 kWh，质量 kg，时间 h。
- */
+<h2>1. 三站实测（v0.2 · 2,000 颗 · 7 天 · 仰角 &gt; 10° · 步长 20 s）</h2>
+<table><thead><tr><th>站</th><th>过境/7天</th><th>过境/星/天</th><th>时间覆盖率</th><th>峰值同时可见</th><th>可见卫星分钟</th><th>单天线丢失</th></tr></thead>
+<tbody><tr><td>北京</td><td>69,150</td><td>4.94</td><td>100.0%</td><td>60</td><td>366,893</td><td>97.3%</td></tr>
+<tr><td>喀什</td><td>66,162</td><td>4.73</td><td>100.0%</td><td>63</td><td>353,534</td><td>97.1%</td></tr>
+<tr><td>三亚</td><td>38,417</td><td>2.74</td><td>100.0%</td><td>44</td><td>211,778</td><td>95.2%</td></tr></tbody></table>
+<p style="font-size:13px;color:var(--dim)">「单天线丢失」= 可见卫星分钟里，一副天线最多只能收到 10,080 分钟（7 天 × 24 h），其余记为丢失。这是一个上界假设：真实站有换星、切换、指向开销，实际丢失只会更多。</p>
 
-const MODES = ['solar+battery', 'reactor', 'hybrid'];
+<h2>2. 链路预算：瓶颈不是信号，是天线数</h2>
+<p>先把「可见」变成「可用」：按 Amendola et al. 2022 的终端参数（EIRP 32.71 dBW、G/T 6.19 dB/K、11.5 GHz、250 MHz 信道、Eb/N0 需求 5.5 dB）复算斜距与 C/N0。</p>
+<table><thead><tr><th>仰角</th><th>斜距 km</th><th>自由空间损耗 dB</th><th>C/N0 dBHz</th><th>最大速率 Mbps</th></tr></thead>
+<tbody><tr><td>10°</td><td>1,607</td><td>177.78</td><td>87.83</td><td>142.5</td></tr>
+<tr><td>15°</td><td>1,327</td><td>176.12</td><td>89.49</td><td>208.9</td></tr>
+<tr><td>20°</td><td>1,120</td><td>174.65</td><td>90.96</td><td>293.2</td></tr>
+<tr><td>25°</td><td>966</td><td>173.36</td><td>92.25</td><td>394.0</td></tr>
+<tr><td>30°</td><td>850</td><td>172.25</td><td>93.36</td><td>468.8</td></tr>
+<tr><td>40°</td><td>691</td><td>170.45</td><td>95.16</td><td>468.8</td></tr>
+<tr><td>60°</td><td>531</td><td>168.16</td><td>97.45</td><td>468.8</td></tr>
+<tr><td>90°</td><td>465</td><td>167.0</td><td>98.61</td><td>468.8</td></tr></tbody></table>
+<p>结论：<b>10° 仰角上就有 142.5 Mbps，高于 100 Mbps 的目标</b>——三站 173,729 次过境里，没有一次是因为信号太弱而不能用。<b>丢数据的原因是天线数量与排班，不是物理。</b></p>
+<div class="note">复算差：论文在 40° 仰角给的自由空间损耗 168.47 dB，本报告复算 170.45 dB，差 2 dB。最可能的原因是论文按 550 km 轨道高度算、这里按 TLE 反推的 464.6 km（<b>C，未核实</b>）。这项差异没有修正，原样列出。</div>
 
-/** 每小时太阳直射功率（kW/m^2）默认从 params 读，不写死。 */
-function req(obj, key, where) {
-  if (!obj || obj[key] === null || obj[key] === undefined) {
-    throw new Error(`缺参数 ${where}.${key}：查不到就填 null，但仿真不能自己编数字`);
-  }
-  return obj[key];
-}
+<h2>3. 更早的 v0.1（200 颗，用于对照）</h2>
+<table><thead><tr><th>站</th><th>过境/7天</th><th>时间覆盖率</th><th>峰值同时可见</th></tr></thead>
+<tbody><tr><td>北京</td><td>6,065</td><td>91.55%</td><td>13</td></tr>
+<tr><td>喀什</td><td>5,907</td><td>91.4%</td><td>12</td></tr>
+<tr><td>三亚</td><td>3,516</td><td>80.76%</td><td>8</td></tr></tbody></table>
+<p style="font-size:13px;color:var(--dim)">v0.1 与 v0.2 的差别说明一件事：覆盖率随时间接近 100%，但峰值同时可见数从 13 涨到 60。星座越密，「同时能看到很多、但只能收一颗」的问题越严重——这正是排班软件的市场。</p>
 
-/** 每小时负荷（kW）。负荷 = 基础 + 每人×人数 + ISRU（按占空比）+ 探测车（按占空比）。 */
-function loadAt(hour, load) {
-  const persons = req(load, 'persons', 'load');
-  const perPerson = req(load, 'perPersonKW', 'load');
-  const base = load.baseKW ?? 0;
-  let kw = base + persons * perPerson;
+<h2>4. 怎么复现</h2>
+<pre>python3 scripts/passes.py     # 抓 TLE → 逐星逐站扫过境 → out/passes_*.csv/json
+python3 scripts/link_budget.py # 可见 → 可用速率 → out/link_starlink.json</pre>
+<ul>
+<li>数据源 CelesTrak 公开 TLE（2026-11-30 抓取，`data/tle/starlink.tle` 1.78 MB，10,577 颗）</li>
+<li>v0.1：200 颗 × 3 站 × 7 天，20 s 步长，<code>6.24 s</code> 跑完（<code>/usr/bin/time -p</code> 实测）</li>
+<li>v0.2：2,000 颗，输出 <code>out/passes_starlink.csv</code>（173,730 行，12.8 MB，含每次过境的站/星/起止/时长/最大仰角）</li>
+<li>代码：<code>scripts/passes.py</code>、<code>scripts/link_budget.py</code>；依赖 skyfield / sgp4</li>
+</ul>
 
-  const isru = load.isru ?? null;
-  if (isru && isru.kw) {
-    const duty = isru.duty ?? 0;
-    if (duty > 0 && hour % 24 < 24 * duty) kw += isru.kw;
-  }
-  const rover = load.rover ?? null;
-  if (rover && rover.kw) {
-    const duty = rover.duty ?? 0;
-    if (duty > 0 && hour % 24 < 24 * duty) kw += rover.kw;
-  }
-  return kw;
-}
+<h2>5. 这份报告不能证明什么</h2>
+<ul>
+<li>只算了 Starlink 一家（10,577 颗里的 2,000 颗），不是全星座、不含 GW/千帆/OneWeb。</li>
+<li>站点用城市中心坐标，不是真实天线场址；没有天线口径、波束、跟踪速率、切换时间模型。</li>
+<li>链路预算只算自由空间损耗 + 1.89 dB 大气雨衰，没有多径、干扰、频率协调、终端 EIRP 变化。</li>
+<li>「可见」按几何算，不含云、遮挡、站址地平线。</li>
+<li>没有算真正付钱的那一页：<b>多天线排班表</b>（几副天线、怎么切换、每小时丢多少）——这是下一步。</li>
+</ul>
 
-/** 太阳能阵峰值功率（kW），在给定太阳强度下。 */
-function solarPeakKW(solar) {
-  const area = req(solar, 'areaM2', 'solar');
-  const eff = req(solar, 'cellEfficiency', 'solar');
-  const insol = req(solar, 'insolationKWm2', 'solar');
-  const dust = solar.dustLoss ?? 0;
-  return area * insol * eff * (1 - dust);
-}
+<h2>6. 下一步</h2>
+<ul>
+<li>多天线排班：给定天线数与切换时间，输出每小时「该跟哪颗星」，把丢失率算成可优化的数。</li>
+<li>扩到全星座 10,577 颗（已在跑，60 s 步长）并做收敛对照。</li>
+<li>接入真实站址与天线参数（需要对方给：站点坐标、天线数、跟踪速率）。</li>
+</ul>
 
-/**
- * 仿真。
- * @param {object} params
- *   days       仿真天数（小时数 = days*24）
- *   mode       'solar+battery' | 'reactor' | 'hybrid'
- *   sun        number[]，长度 = days*24，每小时光照比例 0..1（不是只有 0/1，极区有低角度日照）
- *   load       { persons, perPersonKW, baseKW, isru?: {kw, duty}, rover?: {kw, duty} }
- *   reactor    { powerKWe, specificMassKgPerKWe, derate }   （solar 模式下可省）
- *   solar      { areaM2, cellEfficiency, insolationKWm2, dustLoss, specificPowerWPerKg }
- *   battery    { capacityKWh, roundTrip, dod, specificEnergyWhPerKg, packOverhead, initialSOC }
- * @returns {{supply:number[], load:number[], batterySOC:number[], blackoutHours:number,
- *            unmetEnergyKWh:number, minSOC:number, totalMassKg:number, massBreakdown:object}}
- */
-function simulate(params) {
-  const days = req(params, 'days', 'params');
-  const mode = req(params, 'mode', 'params');
-  if (!MODES.includes(mode)) throw new Error(`未知 mode: ${mode}`);
-  const hours = days * 24;
-
-  const sun = req(params, 'sun', 'params');
-  if (!Array.isArray(sun) || sun.length !== hours) {
-    throw new Error(`sun 长度必须是 ${hours}（${days} 天 × 24 小时），实际 ${sun && sun.length}`);
-  }
-
-  const useSolar = mode !== 'reactor';
-  const useReactor = mode !== 'solar+battery';
-
-  const reactorKW = useReactor
-    ? (req(params.reactor, 'powerKWe', 'reactor') * (params.reactor.derate ?? 1))
-    : 0;
-  const solarPeak = useSolar ? solarPeakKW(params.solar) : 0;
-
-  const b = req(params, 'battery', 'battery');
-  const capacity = req(b, 'capacityKWh', 'battery');       // 铭牌容量
-  const dod = req(b, 'dod', 'battery');                    // 允许放电深度
-  const usable = capacity * dod;                            // 可用能量
-  const rt = Math.sqrt(req(b, 'roundTrip', 'battery'));     // 充/放各一半损耗
-  const initialSOC = b.initialSOC ?? 1;
-
-  let energy = Math.min(Math.max(initialSOC, 0), 1) * usable;
-
-  const supply = new Array(hours);
-  const loadArr = new Array(hours);
-  const socArr = new Array(hours);
-  let blackoutHours = 0;
-  let unmet = 0;
-
-  for (let h = 0; h < hours; h++) {
-    const s = reactorKW + solarPeak * Math.max(0, Math.min(1, sun[h]));
-    const l = loadAt(h, params.load);
-    supply[h] = s;
-    loadArr[h] = l;
-
-    const net = s - l;
-    if (net >= 0) {
-      // 充电：受可用容量限制；充不进去的电弃掉（curtailment），不记入停电
-      const room = usable - energy;
-      const charged = Math.min(net * rt, Math.max(0, room));
-      energy += charged;
-    } else {
-      const need = -net;
-      const deliverable = Math.min(need, energy * rt);
-      energy -= deliverable / rt;
-      if (deliverable < need) {
-        unmet += need - deliverable;
-        blackoutHours++;
-      }
-    }
-    if (energy < 1e-9) energy = 0;
-    socArr[h] = usable > 0 ? Math.max(0, Math.min(1, energy / usable)) : 0;
-  }
-
-  const mass = massBreakdown(params, { useSolar, useReactor, solarPeak, capacity, dod });
-
-  return {
-    supply,
-    load: loadArr,
-    batterySOC: socArr,
-    blackoutHours,
-    unmetEnergyKWh: unmet,
-    minSOC: Math.min(...socArr),
-    totalMassKg: mass.totalKg,
-    massBreakdown: mass,
-  };
-}
-
-/** 质量分解：反应堆 + 太阳阵 + 电池包。任何缺参数的项按 0 计入并在 missing 里列出。 */
-function massBreakdown(params, ctx) {
-  const missing = [];
-  let reactorKg = 0;
-  if (ctx.useReactor) {
-    const p = params.reactor || {};
-    if (p.powerKWe == null || p.specificMassKgPerKWe == null) missing.push('reactor');
-    else reactorKg = p.powerKWe * p.specificMassKgPerKWe;
-  }
-
-  let radiatorKg = 0;
-  if (ctx.useReactor) {
-    const r = params.reactor || {};
-    const h = params.radiator || {};
-    if (r.powerKWe == null || h.heatToElectricRatio == null || h.specificMassKgPerKWt == null) {
-      missing.push('radiator');
-    } else {
-      // 排热量 = 电功率 × (热/电)；散热器质量 = 排热量 × 比质量（kg/kWt，含泵/管/面板/MLI）
-      radiatorKg = r.powerKWe * h.heatToElectricRatio * h.specificMassKgPerKWt;
-    }
-  }
-
-  let solarKg = 0;
-  if (ctx.useSolar) {
-    const s = params.solar || {};
-    if (s.specificPowerWPerKg == null) missing.push('solar.specificPowerWPerKg');
-    else solarKg = (ctx.solarPeak * 1000) / s.specificPowerWPerKg;
-  }
-
-  const b = params.battery || {};
-  let batteryKg = 0;
-  if (b.specificEnergyWhPerKg == null) missing.push('battery.specificEnergyWhPerKg');
-  else {
-    // 铭牌能量 / 比能量 × (1 + 电池包附加)
-    batteryKg = ((ctx.capacity * 1000) / b.specificEnergyWhPerKg) * (1 + (b.packOverhead ?? 0));
-  }
-
-  return {
-    reactorKg,
-    radiatorKg,
-    solarKg,
-    batteryKg,
-    totalKg: reactorKg + radiatorKg + solarKg + batteryKg,
-    missing,
-  };
-}
-
-/**
- * 人数扫描：同一套电源配置，只改人数。电池不随人数放大（保持"同一条件"），
- * 所以停电小时数随人数单调不减，断点就是这套电源的人数上限。
- */
-function sweepCrew(params, minN, maxN) {
-  const rows = [];
-  for (let n = minN; n <= maxN; n++) {
-    const p = { ...params, load: { ...params.load, persons: n } };
-    const r = simulate(p);
-    rows.push({
-      persons: n,
-      blackoutHours: r.blackoutHours,
-      unmetEnergyKWh: r.unmetEnergyKWh,
-      minSOC: r.minSOC,
-      peakLoadKW: Math.max(...r.load),
-      totalMassKg: r.totalMassKg,
-    });
-  }
-  return rows;
-}
-
-/**
- * 把"年均光照占比"变成一个逐小时数组。极区不是 14 天昼/14 天夜，
- * 这里用"每个 24 小时窗口里按比例点亮"的确定性模型，只用于没有真实光照数据时的近似。
- * 真实站点请直接传入从 LOLA/SOEST 得到的 sun 数组。
- */
-function sunFromFraction(fraction, days) {
-  const hours = days * 24;
-  const lit = Math.round(Math.max(0, Math.min(1, fraction)) * hours);
-  const out = new Array(hours).fill(0);
-  for (let i = 0; i < lit; i++) {
-    // 均匀铺开，避免"先全亮后全黑"这种不符合极区的形状
-    out[Math.floor((i * hours) / lit) % hours] = 1;
-  }
-  return out;
-}
-/**
- * scenario.js — 把 parameters.json 变成 sim.js 能吃的参数。
- *
- * 目的：代码里不写死数字。每个数来自 parameters.json 的 typical，
- * 只有"设计选择"（哪站点、几个人、光伏按什么标准配）由调用方给，
- * 并且一律标 C、放进 assumptions 回传，界面上必须显示。
- *
- * 结构：buildScenario(raw, opts) 是纯函数，浏览器与 Node 共用同一份实现；
- * loadParameters(file, opts) 只是"读文件 + 调 buildScenario"。
- */
-
-/** 对结果影响最大、数据最不确定的 5 个参数（见 docs/sources.md 第三节）。 */
-const TOP5 = [
-  'storage_hours_required',
-  'illum_shackleton',
-  'crew_power_per_person',
-  'reactor_availability',
-  'isru_water_power',
-];
-
-/** 龙卷风图默认参数：parameters.json 里确实有 min/max 区间的那些。 */
-const TORNADO = [
-  'crew_power_per_person',
-  'storage_hours_required',
-  'reactor_specific_mass',
-  'radiator_specific_mass',
-  'reactor_heat_ratio',
-  'battery_specific_energy',
-  'array_specific_power',
-  'solar_cell_efficiency',
-];
-
-/** 站点预设：光照占比与所需储能小时来自 Fincannon 2007（NTRS 20070034951）。 */
-const SITES = {
-  shackleton: { illum: 'illum_shackleton', storage: 'storage_hours_required', label: 'Shackleton 坑缘（单址，最差月昼 0.71）' },
-  linked: { illum: 'illum_linked', storage: 'storage_hours_required', storageOverride: 68, label: 'Shackleton + 10 km 外一址（相连 0.84）' },
-  best: { illum: 'illum_best_site', storage: 'storage_hours_required', storageOverride: 60, label: 'Site A1（0.95，Clementine 时代最优）' },
-};
-
-/** 纯函数：raw = parameters.json 解析后的对象。 */
-function buildScenario(raw, optsIn = {}) {
-  const byId = Object.fromEntries(raw.params.map((p) => [p.id, p]));
-  const opts = { site: 'shackleton', persons: 4, mode: 'hybrid', isruKW: 0, days: 30, ...optsIn };
-  const ov = opts.overrides || {};
-
-  const get = (id) => {
-    const p = byId[id];
-    if (!p) throw new Error(`parameters.json 里没有参数 ${id}`);
-    return p;
-  };
-  const typical = (id) => {
-    const p = get(id);
-    const v = ov[id] !== undefined ? ov[id] : p.typical;
-    if (v == null) throw new Error(`参数 ${id} 的值是"未知"，必须显式覆盖，不能默认`);
-    return v;
-  };
-
-  const site = SITES[opts.site] || SITES.shackleton;
-  const illum = typical(site.illum);
-  const storageHours = site.storageOverride ?? typical(site.storage);
-
-  const perPerson = typical('crew_power_per_person');
-  const science = typical('science_power');
-  const loadKW = opts.persons * perPerson + science;
-
-  const insolation = typical('solar_insolation') / 1000; // W/m2 -> kW/m2
-  const eff = typical('solar_cell_efficiency');
-  const dust = typical('dust_degradation');
-
-  // 反应堆先算：混合方案里光伏只需要补"堆覆盖不到的那部分负荷"，
-  // 否则会买一块永远用不上的太阳阵（第 1 版就犯了这个错：hybrid 比 reactor 还重 0.5 t）。
-  const reactorParams = get('reactor_availability');
-  const availability = reactorParams.typical;
-  const reactorKWe = opts.reactorKWe ?? typical('reactor_power');
-  const reactorKW = reactorKWe * (availability == null ? 1 : availability);
-  const uncoveredKW = opts.mode === 'solar+battery' ? loadKW : Math.max(0, loadKW - reactorKW);
-
-  // 设计选择（C）：面积按"平均出力 = 需补负荷"配（mean），或按"照亮时带满"配（peak）。
-  const sizing = opts.sizing ?? 'mean';
-  const solarPeakKWNeeded = sizing === 'mean' ? uncoveredKW / illum : uncoveredKW;
-  const areaM2 = solarPeakKWNeeded / (insolation * eff * (1 - dust));
-
-  // 储能只为"反应堆覆盖不到的负荷"配。
-  const reactorShare = opts.mode === 'solar+battery' ? 0 : Math.min(1, reactorKW / loadKW);
-  const batteryHours = storageHours * (1 - reactorShare);
-  const dod = typical('battery_dod');
-  const batteryUsableKWh = loadKW * batteryHours;
-
-  const params = {
-    days: opts.days,
-    mode: opts.mode,
-    sun: sunFromFraction(illum, opts.days),
-    load: {
-      persons: opts.persons,
-      perPersonKW: perPerson,
-      baseKW: science,
-      isru: opts.isruKW ? { kw: opts.isruKW, duty: 0.5 } : null,
-      rover: null,
-    },
-    reactor: {
-      powerKWe: reactorKWe,
-      specificMassKgPerKWe: typical('reactor_specific_mass'),
-      derate: availability == null ? 1 : availability,
-    },
-    radiator: {
-      heatToElectricRatio: typical('reactor_heat_ratio'),
-      specificMassKgPerKWt: typical('radiator_specific_mass'),
-    },
-    solar: {
-      areaM2,
-      cellEfficiency: eff,
-      insolationKWm2: insolation,
-      dustLoss: dust,
-      specificPowerWPerKg: typical('array_specific_power'),
-    },
-    battery: {
-      capacityKWh: batteryUsableKWh / dod,
-      roundTrip: typical('battery_roundtrip'),
-      dod,
-      specificEnergyWhPerKg: typical('battery_specific_energy'),
-      packOverhead: typical('battery_pack_overhead'),
-      initialSOC: 1,
-    },
-  };
-
-  const cov = (id) => ({ source: get(id).source || '无（假设）', confidence: get(id).confidence, type: get(id).type });
-  const assumptions = [
-    { what: '站点光照占比', value: illum, src: get(site.illum), ...cov(site.illum) },
-    { what: '所需储能时长', value: storageHours, unit: 'h', src: get('storage_hours_required'), ...cov('storage_hours_required') },
-    { what: '每人用电', value: perPerson, unit: 'kWe', src: get('crew_power_per_person'), ...cov('crew_power_per_person') },
-    { what: '光伏面积（由负荷反推）', value: Math.round(areaM2), unit: 'm²', source: '本模型推算', confidence: 'C', type: '推算' },
-    { what: '电池容量（由储能小时反推）', value: Math.round(batteryUsableKWh), unit: 'kWh', source: '本模型推算', confidence: 'C', type: '推算' },
-    { what: '反应堆功率', value: reactorKWe, unit: 'kWe', src: get('reactor_power'), ...cov('reactor_power') },
-    { what: '反应堆可用率', value: params.reactor.derate, src: reactorParams, ...cov('reactor_availability') },
-  ];
-
-  const unknowns = raw.params.filter((p) => p.type === '未知').map((p) => p.id);
-  const top = TOP5.map((id) => get(id));
-
-  return { params, assumptions, unknowns, top, meta: raw.meta, site: opts.site, sizing };
-}
-
-/** 敏感性（龙卷风图）：每个参数推到 min / max，看停电小时数与总质量怎么变。 */
-function sensitivityWith(raw, optsIn = {}, ids = TORNADO) {
-  const byId = Object.fromEntries(raw.params.map((p) => [p.id, p]));
-  const baseRun = simulate(buildScenario(raw, optsIn).params);
-  const rows = [];
-  const skipped = [];
-
-  for (const id of ids) {
-    const p = byId[id];
-    if (!p || p.min == null || p.max == null) { skipped.push(id); continue; }
-    const run = (v) => simulate(buildScenario(raw, { ...optsIn, overrides: { ...(optsIn.overrides || {}), [id]: v } }).params);
-    const lo = run(p.min);
-    const hi = run(p.max);
-    rows.push({
-      id, name: p.name, min: p.min, max: p.max, typical: p.typical, unit: p.unit, confidence: p.confidence,
-      low: { blackoutHours: lo.blackoutHours, tons: +(lo.totalMassKg / 1000).toFixed(2) },
-      high: { blackoutHours: hi.blackoutHours, tons: +(hi.totalMassKg / 1000).toFixed(2) },
-      dBlackout: Math.abs(hi.blackoutHours - lo.blackoutHours),
-      dTons: Math.abs(hi.totalMassKg - lo.totalMassKg) / 1000,
-    });
-  }
-
-  rows.sort((a, b) => (b.dTons - a.dTons) || (b.dBlackout - a.dBlackout));
-  return { base: { blackoutHours: baseRun.blackoutHours, tons: +(baseRun.totalMassKg / 1000).toFixed(2) }, rows, skipped };
-}
-
-const S = { mode:'hybrid', site:'shackleton', sizing:'mean', persons:8, reactorKWe:20, isruKW:0, days:30 };
-const $ = (id)=>document.getElementById(id);
-const fmt = (v,d=1)=> (v==null||Number.isNaN(v))?'—':Number(v).toFixed(d);
-
-function calc(st){
-  const sc = buildScenario(PARAMETERS, {...st});
-  const r = simulate(sc.params);
-  return {sc, r};
-}
-
-function pick(){ return {mode:S.mode, site:S.site, sizing:S.sizing, persons:S.persons, reactorKWe:S.reactorKWe, isruKW:S.isruKW, days:S.days}; }
-
-function render(){
-  const {sc, r} = calc(pick());
-  const tons = r.totalMassKg/1000;
-  const lander = PARAMETERS.params.find(p=>p.id==='lander_payload').typical/1000;
-
-  // KPI
-  $('k-blackout').className = 'kpi ' + (r.blackoutHours===0?'ok':(r.blackoutHours<24?'warn':'bad'));
-  $('k-blackout').children[1].textContent = r.blackoutHours;
-  $('k-unmet').className = 'kpi ' + (r.unmetEnergyKWh===0?'ok':'warn');
-  $('k-unmet').children[1].textContent = fmt(r.unmetEnergyKWh,0);
-  const hasBat = sc.params.battery.capacityKWh > 0.5;
-  $('k-soc').className = 'kpi ' + (!hasBat?'ok':(r.minSOC>0.2?'ok':'bad'));
-  $('k-soc').children[1].textContent = hasBat ? fmt(r.minSOC*100,0)+'%' : '未配电池';
-  $('k-soc').children[2].textContent = hasBat ? '可用容量归一' : '堆直接带负荷';
-  $('k-mass').className = 'kpi ' + (tons<=lander?'ok':'bad');
-  $('k-mass').children[1].textContent = fmt(tons,2);
-  $('k-mass').children[2].textContent = 't / 着陆器 ' + fmt(lander,0) + ' t（' + fmt(tons/lander*100,0) + '%）';
-
-  // 质量条
-  const mb = r.massBreakdown;
-  const parts = [['反应堆', mb.reactorKg, 'var(--warn)'], ['光伏', mb.solarKg, 'var(--acc)'], ['电池', mb.batteryKg, 'var(--vio)']];
-  $('mass-legend').innerHTML = parts.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} ${fmt(v/1000,2)} t</span>`).join('');
-  $('mass-bar').innerHTML = parts.map(([n,v,c])=>`<i style="background:${c};width:${(v/r.totalMassKg*100)||0}%"></i>`).join('');
-  $('mass-note').textContent = mb.missing.length ? ('缺参数未计入：'+mb.missing.join(', ')) : '三项都已计入；散热器不在模型里。';
-
-  drawSupply(r);
-  drawSOC(r);
-  drawSweep(sc, r);
-
-  // 三方案
-  const rows = ['solar+battery','reactor','hybrid'].map(m=>{
-    const x = calc({...pick(), mode:m});
-    return [m, x.r.blackoutHours, fmt(x.r.unmetEnergyKWh,0), fmt(x.r.minSOC*100,0)+'%', fmt(x.r.totalMassKg/1000,2), fmt(x.r.totalMassKg/1000/lander*100,0)+'%'];
-  });
-  $('t-modes').querySelector('tbody').innerHTML = rows.map(r0=>`<tr style="${r0[0]===S.mode?'background:#131c26':''}"><td>${r0[0]}</td>`+r0.slice(1).map(v=>`<td class="n">${v}</td>`).join('')+'</tr>').join('');
-
-  // 假设表
-  $('t-assume').querySelector('tbody').innerHTML = sc.assumptions.map(a=>{
-    const cls = a.confidence==='A'?'A':a.confidence==='B'?'B':a.confidence==='C'?'C':'U';
-    return `<tr><td>${a.what}</td><td class="n">${typeof a.value==='number'?fmt(a.value, a.value<1?3:1):a.value}</td><td>${a.unit||''}</td><td class="note" style="max-width:520px;word-break:break-all">${a.source||'—'}</td><td><span class="tag ${cls}">${a.confidence||'—'}</span> <span class="note">${a.type||''}</span></td></tr>`;
-  }).join('');
-
-  // TOP5
-  $('t-top').querySelector('tbody').innerHTML = sc.top.map(p=>{
-    const cls = p.confidence==='A'?'A':p.confidence==='B'?'B':p.confidence==='C'?'C':'U';
-    return `<tr><td>${p.name}</td><td class="n">${p.typical==null?'未知':fmt(p.typical,1)+' '+(p.unit||'')}</td><td><span class="tag ${cls}">${p.confidence||'—'}</span></td></tr>`;
-  }).join('');
-
-  $('unknowns').textContent = sc.unknowns.join('、');
-
-  // 图注
-  $('c1-note').textContent = `峰值负荷 ${fmt(Math.max(...r.load),1)} kW ｜ 峰值供给 ${fmt(Math.max(...r.supply),1)} kW`;
-  $('c2-note').textContent = `容量 ${fmt(sc.params.battery.capacityKWh,0)} kWh ｜ 最低 ${fmt(r.minSOC*100,0)}%`;
-}
-
-function fit(cv){
-  const dpr = window.devicePixelRatio||1;
-  const w = cv.clientWidth, h = cv.getAttribute('height')*1;
-  cv.width = w*dpr; cv.height = h*dpr;
-  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,w,h);
-  return {ctx,w,h};
-}
-
-function axes(ctx,w,h,pad,ymax,labels){
-  ctx.strokeStyle='#1d222c'; ctx.lineWidth=1;
-  for(let i=0;i<=4;i++){
-    const y = pad.t + (h-pad.t-pad.b)*i/4;
-    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
-    ctx.fillStyle='#5a6274'; ctx.font='10px ui-monospace,monospace'; ctx.textAlign='right';
-    ctx.fillText((ymax*(1-i/4)).toFixed(ymax<3?1:0), pad.l-6, y+3);
-  }
-  if(labels){
-    ctx.textAlign='center';
-    labels.forEach(([x,t])=>{ ctx.fillText(t, x, h-pad.b+13); });
-  }
-}
-
-function drawSupply(r){
-  const cv=$('c1'); const {ctx,w,h}=fit(cv);
-  const pad={l:38,r:8,t:8,b:20};
-  const n=r.supply.length, ymax=Math.max(1,...r.supply,...r.load)*1.12;
-  axes(ctx,w,h,pad,ymax);
-  const X=i=>pad.l+(w-pad.l-pad.r)*i/(n-1);
-  const Y=v=>h-pad.b-(h-pad.t-pad.b)*(v/ymax);
-  // 停电区域
-  ctx.fillStyle='rgba(255,107,107,.14)';
-  for(let i=0;i<n;i++) if(r.supply[i]<r.load[i]) ctx.fillRect(X(i),pad.t,Math.max(1,(w-pad.l-pad.r)/n),h-pad.t-pad.b);
-  // 供给
-  ctx.strokeStyle='#5ad1ff'; ctx.lineWidth=1.2; ctx.beginPath();
-  for(let i=0;i<n;i++){ const x=X(i),y=Y(r.supply[i]); i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke();
-  // 负荷
-  ctx.strokeStyle='#ffb454'; ctx.lineWidth=1.2; ctx.beginPath();
-  for(let i=0;i<n;i++){ const x=X(i),y=Y(r.load[i]); i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke();
-  ctx.font='10px ui-monospace,monospace'; ctx.textAlign='left';
-  ctx.fillStyle='#5ad1ff'; ctx.fillText('供给', pad.l+4, pad.t+10);
-  ctx.fillStyle='#ffb454'; ctx.fillText('负荷', pad.l+40, pad.t+10);
-  const labels=[]; for(let d=0;d<=r.supply.length/24;d+=5) labels.push([X(d*24), 'D'+d]);
-  ctx.fillStyle='#5a6274'; ctx.textAlign='center';
-  labels.forEach(([x,t])=>ctx.fillText(t,x,h-pad.b+13));
-}
-
-function drawSOC(r){
-  const cv=$('c2'); const {ctx,w,h}=fit(cv);
-  const pad={l:38,r:8,t:8,b:16};
-  const n=r.batterySOC.length;
-  axes(ctx,w,h,pad,1);
-  const X=i=>pad.l+(w-pad.l-pad.r)*i/(n-1);
-  const Y=v=>h-pad.b-(h-pad.t-pad.b)*v;
-  ctx.beginPath(); ctx.moveTo(X(0),Y(r.batterySOC[0]));
-  for(let i=1;i<n;i++) ctx.lineTo(X(i),Y(r.batterySOC[i]));
-  ctx.lineTo(X(n-1),h-pad.b); ctx.lineTo(X(0),h-pad.b); ctx.closePath();
-  ctx.fillStyle='rgba(167,139,250,.14)'; ctx.fill();
-  ctx.strokeStyle='#a78bfa'; ctx.lineWidth=1.2; ctx.beginPath();
-  ctx.moveTo(X(0),Y(r.batterySOC[0]));
-  for(let i=1;i<n;i++) ctx.lineTo(X(i),Y(r.batterySOC[i]));
-  ctx.stroke();
-  // 20% 线
-  ctx.strokeStyle='#ff6b6b'; ctx.setLineDash([3,3]); ctx.beginPath();
-  ctx.moveTo(pad.l,Y(0.2)); ctx.lineTo(w-pad.r,Y(0.2)); ctx.stroke(); ctx.setLineDash([]);
-}
-
-function drawSweep(sc, r){
-  const cv=$('c3'); const {ctx,w,h}=fit(cv);
-  const pad={l:38,r:8,t:10,b:20};
-  const rows = sweepCrew(sc.params, 0, 12);
-  const ymax = Math.max(24, ...rows.map(x=>x.blackoutHours));
-  axes(ctx,w,h,pad,ymax);
-  const X=i=>pad.l+(w-pad.l-pad.r)*i/12;
-  const Y=v=>h-pad.b-(h-pad.t-pad.b)*(v/ymax);
-  // 柱
-  const bw = (w-pad.l-pad.r)/13*0.62;
-  rows.forEach((x,i)=>{
-    const y0=Y(0), y1=Y(x.blackoutHours);
-    ctx.fillStyle = x.persons===S.persons ? '#5ad1ff' : (x.blackoutHours>0?'#ff6b6b':'#2f6b52');
-    ctx.globalAlpha = x.persons===S.persons?1:.75;
-    ctx.fillRect(X(i)-bw/2, y1, bw, Math.max(1,y0-y1));
-    ctx.globalAlpha=1;
-    ctx.fillStyle='#5a6274'; ctx.font='10px ui-monospace,monospace'; ctx.textAlign='center';
-    if(i%2===0) ctx.fillText(x.persons, X(i), h-pad.b+13);
-  });
-  // 最多几人 0 停电
-  const okRows = rows.filter(x=>x.blackoutHours===0);
-  const max0 = okRows.length?Math.max(...okRows.map(x=>x.persons)):null;
-  const capped = max0!=null && max0>=12;
-  $('c3-note').textContent = max0==null ? '0 人也不行' : (capped ? `≥12 人（扫描上限）｜ 当前 ${S.persons} 人` : `零停电上限 ${max0} 人 ｜ 当前 ${S.persons} 人`);
-  ctx.strokeStyle='#6ee7a8'; ctx.setLineDash([4,4]); ctx.beginPath();
-  ctx.moveTo(pad.l,Y(0)); ctx.lineTo(w-pad.r,Y(0)); ctx.stroke(); ctx.setLineDash([]);
-}
-
-// 控件绑定
-function bindSeg(id, key, labelId, labelMap){
-  const el=$(id);
-  el.addEventListener('click', e=>{
-    const b=e.target.closest('button'); if(!b) return;
-    [...el.children].forEach(x=>x.classList.remove('on'));
-    b.classList.add('on');
-    S[key]=b.dataset.v;
-    $(labelId).textContent = labelMap[b.dataset.v];
-    render();
-  });
-}
-bindSeg('seg-mode','mode','l-mode',{ 'solar+battery':'solar+battery','reactor':'reactor','hybrid':'hybrid' });
-bindSeg('seg-site','site','l-site',{ shackleton:'Shackleton', linked:'两址相连', best:'Site A1' });
-bindSeg('seg-sizing','sizing','l-sizing',{ mean:'按平均出力', peak:'按照亮时满负荷' });
-
-function bindRange(id, key, out, suffix=''){
-  $(id).addEventListener('input', e=>{
-    S[key]=Number(e.target.value);
-    $(out).textContent = S[key];
-    render();
-  });
-}
-bindRange('r-persons','persons','v-persons');
-bindRange('r-reactor','reactorKWe','v-reactor');
-bindRange('r-isru','isruKW','v-isru');
-
-$('btn-json').addEventListener('click', ()=>{
-  const {sc,r}=calc(pick());
-  const out={ generated_at:new Date().toISOString(), inputs:pick(), params:sc.params,
-    result:{blackoutHours:r.blackoutHours,unmetEnergyKWh:r.unmetEnergyKWh,minSOC:r.minSOC,totalMassKg:r.totalMassKg,massBreakdown:r.massBreakdown},
-    assumptions:sc.assumptions.map(a=>({what:a.what,value:a.value,source:a.source,confidence:a.confidence})) };
-  const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download='lunar-power-scenario.json'; a.click(); URL.revokeObjectURL(a.href);
-});
-
-$('btn-cmd').addEventListener('click', ()=>{
-  const cmd=`node -e "import('./src/scenario.js').then(async m=>{const s=m.loadParameters(undefined,{mode:'${S.mode}',site:'${S.site}',sizing:'${S.sizing}',persons:${S.persons},reactorKWe:${S.reactorKWe},isruKW:${S.isruKW}});const r=(await import("./src/sim.js")).simulate(s.params);console.log(r.blackoutHours,r.unmetEnergyKWh,r.minSOC,(r.totalMassKg/1000).toFixed(2))})"`;
-  navigator.clipboard?.writeText(cmd);
-  $('cmdout').innerHTML='已复制（在本项目目录下运行）：<br><code>'+cmd.replace(/</g,'&lt;')+'</code>';
-});
-
-render();
-window.addEventListener('resize', ()=>render());
-</script>
-</body>
-</html>
+<footer>
+雨矢 · 山东工艺美术学院产品设计 · 用公开数据做可复现的卫星地面段计算<br>
+数据与代码：<a href="https://github.com/yushi-design156/lunar-power">github.com/yushi-design156/lunar-power</a>　·　另一个作品：<a href="simulator.html">月球南极电力基地模拟器</a><br>
+需要按你自己站点的配置算一份：design@yushi.design
+</footer>
+</div></body></html>
