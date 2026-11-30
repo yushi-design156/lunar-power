@@ -1,11 +1,11 @@
 {
  "meta": {
   "project": "lunar-power",
-  "version": "0.1",
+  "version": "0.2",
   "asof": "2026-11-30",
   "scope": "只用电力。医疗/食物/健身等属其他任务包。",
   "rules": "每个参数必须有 source；查不到写 null + type=未知；type ∈ {工程规格, 研究估计, 推算, 假设, 未知}",
-  "count": 33
+  "count": 34
  },
  "params": [
   {
@@ -64,14 +64,14 @@
    "id": "reactor_life",
    "name": "反应堆设计寿命",
    "name_en": "design life",
-   "min": null,
-   "typical": null,
-   "max": null,
+   "min": 5,
+   "typical": 10,
+   "max": 15,
    "unit": "年",
-   "source": "https://www.ans.org/news/article-7674/nasa-doe-solidify-collaboration-on-a-lunar-surface-reactor/",
-   "confidence": "未知",
-   "type": "未知",
-   "note": "NASA 公开材料未给运行寿命。不要用 10 年这类常见说法，除非找到原文。"
+   "source": "https://www.nasa.gov/exploration-systems-development-mission-directorate/fission-surface-power/",
+   "confidence": "中",
+   "type": "工程规格",
+   "note": "NASA FSP 页原文：at least 40 kilowatts… enough to continuously run 30 households for ten years（十年是设计目标）。Kilopower 2018（NTRS 20180000691）：Produces from 1 to 10 kilowatts, continuously for 10 years or more。下限 5 年取早期概念研究，上限 15 年无来源、仅为范围外推，不得单独引用。"
   },
   {
    "id": "reactor_availability",
@@ -168,14 +168,27 @@
    "id": "dust_accumulation",
    "name": "月尘沉积速率",
    "name_en": "dust accumulation rate",
-   "min": null,
-   "typical": null,
-   "max": null,
+   "min": 0.02,
+   "typical": 0.1,
+   "max": 1.0,
    "unit": "mg/cm2/年",
    "source": "https://ntrs.nasa.gov/api/citations/20240003496/downloads/TM-20240003496.pdf",
-   "confidence": "未知",
-   "type": "未知",
-   "note": "TM-2024 给的是着陆扬尘模型（1 km 外 0.14–0.83 mg/cm² 单次事件），不是长期年沉积率。缺长期数据。"
+   "confidence": "中",
+   "type": "研究估计",
+   "note": "TM-2024（NTRS 20240003496）原文：自然沉积约 0.1 mg/cm²/年（约每 1,000 年 1 mm）；单次着陆扬尘事件可 >1 mg/cm²，故上限取 1.0。下限 0.02 为文献下限外推。自然速率高、人工扰动速率低可信，都会改变清洗周期结论。"
+  },
+  {
+   "id": "dust_loss_per_mg",
+   "name": "每 mg/cm2 月尘的出力损失",
+   "name_en": "power loss per mg/cm2 dust",
+   "min": null,
+   "typical": 0.2,
+   "max": null,
+   "unit": "-",
+   "source": "https://ntrs.nasa.gov/api/citations/20240003496/downloads/TM-20240003496.pdf",
+   "confidence": "高",
+   "type": "研究估计",
+   "note": "由 2 mg/cm² → 近 40% 线性外推得 0.20/mg，只适用于硅电池低覆盖量区间；实际为指数衰减，覆盖量高时误差大。"
   },
   {
    "id": "battery_specific_energy",
@@ -233,14 +246,14 @@
    "id": "battery_low_temp",
    "name": "低温可用容量",
    "name_en": "capacity at low temperature",
-   "min": null,
-   "typical": null,
-   "max": null,
+   "min": 0.6,
+   "typical": 0.7,
+   "max": 0.8,
    "unit": "-",
-   "source": "",
-   "confidence": "未知",
-   "type": "未知",
-   "note": "月夜内部温度可低至 -40 ℃ 以下，锂离子容量与充电能力显著下降，且需要加热功耗。缺本项目可用数据。"
+   "source": "https://www.large-battery.com/2025/05/low-temperature-performance-nmc-vs-lithium-batteries.html",
+   "confidence": "低",
+   "type": "研究估计",
+   "note": "-20 ℃ 时 NMC 约保留 60–80% 容量（行业二级资料，非一手论文）。月夜内部温度可低至 -40 ℃ 以下，更低温度无数据；且低温充电需先加热，本参数不含加热功耗。必须用具体电芯数据表替换后才能用于结论。"
   },
   {
    "id": "crew_systems_power",
@@ -272,40 +285,40 @@
    "id": "habitat_thermal",
    "name": "栖息地热控电耗",
    "name_en": "habitat thermal control power",
-   "min": null,
-   "typical": null,
-   "max": null,
+   "min": 0.6,
+   "typical": 1.2,
+   "max": 2.0,
    "unit": "kWe",
    "source": "https://ntrs.nasa.gov/api/citations/20210024855/downloads/BVAD_2.15.22-final.pdf",
-   "confidence": "未知",
-   "type": "未知",
-   "note": "BVAD 有热控质量与等效质量模型，但没给可直接用的月面电耗。需要按散热面积另算（见 radiator 参数）。"
+   "confidence": "低",
+   "type": "推算",
+   "note": "BVAD 表 3-2：ISS 热控系统电耗 8.72 kW（整站、约 6 人、420 m³）；ISS EATCS 每座 PVR 可排 14 kW 热。按「热控电耗 ≈ 排热量的 10–15%、4 人舱总电 10 kWe」推算为 0.6–2.0 kWe。是推算，不是月面实测。"
   },
   {
    "id": "isru_water_power",
    "name": "ISRU 水冰提取功率",
    "name_en": "ISRU water extraction power",
-   "min": null,
-   "typical": null,
-   "max": null,
+   "min": 11.8,
+   "typical": 22,
+   "max": 68,
    "unit": "kWe",
-   "source": "",
-   "confidence": "未知",
-   "type": "未知",
-   "note": "未找到可引用的一手规格；不同工艺（挖掘+加热 vs 冷阱）差一个量级。必须查 NASA ISRU 项目文献后填。"
+   "source": "https://ntrs.nasa.gov/api/citations/20210016820/downloads/WaterMiningArchitecture_PTMSS2021_Kleinhenz.pdf",
+   "confidence": "中",
+   "type": "研究估计",
+   "note": "Kleinhenz 2021（PTMSS，NTRS 20210016820）：10 t 氧气 / 225 天方案总电功率 68 kW；其中采矿功率永久阴影区约 22 kW、受照坡面约 46 kW，电解制氧约 11.8 kW。三值取整后作为区间。只覆盖「挖掘—加热—电解」路线，冷阱路线不同。"
   },
   {
    "id": "isru_duty_cycle",
    "name": "ISRU 占空比",
    "name_en": "ISRU duty cycle",
-   "min": null,
-   "typical": null,
-   "max": null,
+   "min": 0.3,
+   "typical": 0.6,
+   "max": 0.9,
    "unit": "-",
-   "source": "",
-   "confidence": "未知",
-   "type": "未知",
-   "note": "同上，缺数据。"
+   "source": "https://ntrs.nasa.gov/api/citations/20210016820/downloads/WaterMiningArchitecture_PTMSS2021_Kleinhenz.pdf",
+   "confidence": "低",
+   "type": "推算",
+   "note": "由上述案例反推：10 t O2 需 225 天生产，占一年约 62%，取 0.6 为典型；0.3 对应设备故障与维护，0.9 对应设计目标值。属推算。"
   },
   {
    "id": "rover_charge_power",
@@ -315,23 +328,23 @@
    "typical": null,
    "max": null,
    "unit": "kWe",
-   "source": "",
+   "source": "https://ntrs.nasa.gov/api/citations/20230008341/downloads/Radioisotope%20Heating%20Final.pdf",
    "confidence": "未知",
    "type": "未知",
-   "note": "缺公开规格。LTV/月球车电池容量与充电曲线需另查。"
+   "note": "NASA LTV 论文（NTRS 20230008341）给了约束但没给功率：10 年设计寿命、最坏月夜 125 h、20 km 连续行驶、电池尺寸由行驶需求决定。缺 kWh 与充电曲线，不填数。查法：NASA LTVS 需求文件或厂商白皮书。"
   },
   {
    "id": "comms_power",
    "name": "通信（含中继）功率",
    "name_en": "communications power",
-   "min": null,
-   "typical": null,
-   "max": null,
+   "min": 0.15,
+   "typical": 0.35,
+   "max": 1.0,
    "unit": "kWe",
-   "source": "",
-   "confidence": "未知",
-   "type": "未知",
-   "note": "缺数据。月球中继（LCRNS/ relay）功耗与占空比需查 NASA 文档。"
+   "source": "https://ntrs.nasa.gov/api/citations/20210024855/downloads/BVAD_2.15.22-final.pdf",
+   "confidence": "低",
+   "type": "推算",
+   "note": "三个锚点：BVAD 表 3-2 ISS 通信与跟踪系统 2.90 kW（整站级）；LunaNet 中继星参考设计整星约 600 W（卫星级）；月面用户终端应低于两者，按 0.15–1.0 kWe 推算。无月面终端实测。"
   },
   {
    "id": "science_power",
@@ -402,14 +415,14 @@
    "id": "surface_temp_range",
    "name": "南极表面温度范围",
    "name_en": "surface temperature range",
-   "min": null,
-   "typical": null,
-   "max": null,
+   "min": 35,
+   "typical": 152,
+   "max": 300,
    "unit": "K",
-   "source": "https://ntrs.nasa.gov/api/citations/20070034951/downloads/20070034951.pdf",
-   "confidence": "未知",
-   "type": "未知",
-   "note": "永久阴影区 <40 K、受照坡面可达 200 K 以上是常见说法，但本次未在已下载文献中核到原文数字，暂记未知。"
+   "source": "https://ntrs.nasa.gov/api/citations/20210016820/downloads/WaterMiningArchitecture_PTMSS2021_Kleinhenz.pdf",
+   "confidence": "中",
+   "type": "研究估计",
+   "note": "Kleinhenz 2021 表：永久阴影区（PSR）最低/最高/散热器设计温度 50/120/85 K；受照坡面 100/300/152 K。LRO Diviner 在 PSR 实测最低约 35 K（公开报道，本文件未逐条核到原文页）。散热器按环境温度选型时必须用该值，不能用 250 K 地球轨道惯例。"
   },
   {
    "id": "lander_payload",
@@ -428,14 +441,14 @@
    "id": "launch_cost",
    "name": "发射成本",
    "name_en": "launch cost",
-   "min": null,
-   "typical": null,
-   "max": null,
+   "min": 1000,
+   "typical": 2720,
+   "max": 10000,
    "unit": "USD/kg",
-   "source": "",
-   "confidence": "未知",
-   "type": "未知",
-   "note": "未找到与 15 t 级月面着陆对应的一手报价。"
+   "source": "https://www.spacex.com/vehicles/falcon-9/",
+   "confidence": "中",
+   "type": "推算",
+   "note": "典型值 2,720 USD/kg = Falcon 9 公开价 62 M USD ÷ 22.8 t 到 LEO（2018 价目；2026-02 已上调至约 74 M USD/次，约 3,246 USD/kg，媒体口径 B 级待核对）。下限 1,000 是 Starship 目标值（C 级，未实现）；上限 10,000 对应一次性中型火箭。注意：这是到 LEO，不是到月面；月面着陆另加着陆器与下降级成本，未知。"
   }
  ]
 }

@@ -34,13 +34,13 @@ test('10. 人数扫描与单次仿真结果一致', () => {
 });
 
 test('11. 敏感性：每个参数在 min/max 间推动时输出可比较的区间，未知参数被跳过', () => {
-  const s = sensitivity({ site: 'shackleton', mode: 'reactor', persons: 4 }, [...TORNADO, 'isru_water_power']);
+  const s = sensitivity({ site: 'shackleton', mode: 'reactor', persons: 4 }, [...TORNADO, 'rover_charge_power']);
   assert.ok(s.rows.length >= 4, `只算了 ${s.rows.length} 个参数`);
   for (const r of s.rows) {
     assert.ok(Number.isFinite(r.low.tons) && Number.isFinite(r.high.tons));
     assert.ok(r.dTons >= 0);
   }
-  assert.ok(s.skipped.includes('isru_water_power'), '未知参数必须被跳过并点名');
+  assert.ok(s.skipped.includes('rover_charge_power'), '未知参数必须被跳过并点名');
   assert.deepEqual(TORNADO.slice(0, 2), ['crew_power_per_person', 'storage_hours_required']);
   // 排序：质量差最大的排第一
   for (let i = 1; i < s.rows.length; i++) {

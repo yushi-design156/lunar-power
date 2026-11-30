@@ -75,3 +75,12 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 - `docs/leo_brief.md`：低轨星座 1 页简报；Kuiper / OneWeb 两列明确标「未复核，不得引用」。
 - `npm test` → **14/14 pass**（含散热器 3 项）。
 
+
+## 第 1 天（续）— 任务包 A 收口（2026-11-30）
+- `scripts/make_parameters.py` 重写为 v0.2：34 参数，未知 10→1（只剩 rover_charge_power）；置信度 高14/中9/低10/未知1。
+- 新增来源 6 份并下载原文到 `docs/refs/`：FSP 项目页、Kilopower 20180000691、TM-20240003496（月尘沉积 0.1 mg/cm²/年）、Kleinhenz 2021（ISRU 68 kW / 10 t O2 / 225 天、南极温度 50–300 K）、BVAD 表 3-2（ISS 热控 8.72 kW、通信 2.90 kW）、NTRS 20230008341（LTV 125 h / 20 km / 10 年）。
+- `docs/sources.md` 重写到 v0.2：新增「低置信 6 项」单列 + 最不确定 top5 重排 + 未接入模型的参数清单。
+- 测试改动：`tests/sweep.test.js` 第 11 项哨兵参数从 `isru_water_power`（已有数）换成 `rover_charge_power`（仍未知）→ `npm test` 14/14 pass。
+- `docs/index.html` 重建 53,900 B（52.6 KB），页面内参数 34 项（未知 1）。
+- 新建 `docs/results-v0.3.md`：20 kWe/7 人总质量 1.740→1.913 t（散热器 0.173 t，+9.9%）；100 kWe/7 人 8.700→9.565 t（散热器 0.865 t）；散热器比质量 2.0↔13.0 时总质量 1.86↔2.55 t（dTons 0.682）。
+- 未做：ISRU/通信/热控三组参数未并入 `sim.js` 负荷；LTV 充电功率无数字。
