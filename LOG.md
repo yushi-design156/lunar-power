@@ -213,3 +213,9 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 - `npm test` **24/24**；`docs/demo.md`、`docs/one-pager.md`、`README.en.md`、`docs/results-v0.4.md` 全部按新数字重写；v0.1–v0.3 历史文档加「不要引用」横幅
 - 找收件人：核实 3 个公开邮箱（Oriti/NASA FSP、Abbud-Madrid/Mines 空间资源中心、Scott/NASA STMD 配电），三封一句话问题的信写好 → `docs/outreach_targets.md`；发送需本人邮箱，今天可发
 - 外部信号仍为 0：`~/bin/ship` → lunar-power **10/12**，缺「push 2 个提交」和回复
+
+## 第 4 天补记（2026-11-30 深夜）— 外部信号：3 封已发出
+- 收件人（邮箱均在公开页面核实过）：salvatore.m.oriti@nasa.gov（NASA Glenn, Fission Surface Power）、aabbudma@mines.edu（Mines 空间资源中心）、john.h.scott@nasa.gov（NASA STMD 配电）
+- 每人只问一个数：站级固定负荷（乘员系统 6.0 + 热控 1.2 kWe/4 人舱）· PSR 采矿 22 kW 是否仍有效 · 10 km 表面配电损耗（现模型按 0）
+- 已在 parameters.json 给 habitat_thermal / crew_systems_power / isru_water_power 挂 `pending`，meta.outreach 记录 3 个收件人与新参数 distribution_loss
+- 统计口径：发出 3 封 → 回复 0 → 可用数字 0 条。复核日期 2026-12-30

@@ -5,7 +5,18 @@
   "asof": "2026-11-30",
   "scope": "只用电力。医疗/食物/健身等属其他任务包。",
   "rules": "每个参数必须有 source；查不到写 null + type=未知；type ∈ {工程规格, 研究估计, 推算, 假设, 未知}",
-  "count": 34
+  "count": 34,
+  "outreach": {
+   "sent": "2026-11-30",
+   "count": 3,
+   "targets": [
+    "salvatore.m.oriti@nasa.gov",
+    "aabbudma@mines.edu",
+    "john.h.scott@nasa.gov"
+   ],
+   "open_new_param": "distribution_loss（10 km 表面配电损耗，现模型按 0 处理）—— Scott/NASA STMD 2026-11-30",
+   "review_due": "2026-12-30"
+  }
  },
  "params": [
   {
@@ -266,7 +277,8 @@
    "source": "https://ntrs.nasa.gov/api/citations/19930006334/downloads/19930006334.pdf",
    "confidence": "中",
    "type": "研究估计",
-   "note": "NASA 1993 月球前哨研究：4 人驻留 45 天，舱内 10 kWe 昼 / 9 kWe 夜；分配为乘员系统 6.0、航电 1.8、实验 1.0 kWe。1993 年技术，现代可能更低。"
+   "note": "NASA 1993 月球前哨研究：4 人驻留 45 天，舱内 10 kWe 昼 / 9 kWe 夜；分配为乘员系统 6.0、航电 1.8、实验 1.0 kWe。1993 年技术，现代可能更低。",
+   "pending": "Oriti/NASA Glenn 2026-11-30 问：乘员系统 6.0 kWe/4人舱 是否与 FSP 口径一致"
   },
   {
    "id": "crew_power_per_person",
@@ -292,7 +304,8 @@
    "source": "https://ntrs.nasa.gov/api/citations/20210024855/downloads/BVAD_2.15.22-final.pdf",
    "confidence": "低",
    "type": "推算",
-   "note": "BVAD 表 3-2：ISS 热控系统电耗 8.72 kW（整站、约 6 人、420 m³）；ISS EATCS 每座 PVR 可排 14 kW 热。按「热控电耗 ≈ 排热量的 10–15%、4 人舱总电 10 kWe」推算为 0.6–2.0 kWe。是推算，不是月面实测。"
+   "note": "BVAD 表 3-2：ISS 热控系统电耗 8.72 kW（整站、约 6 人、420 m³）；ISS EATCS 每座 PVR 可排 14 kW 热。按「热控电耗 ≈ 排热量的 10–15%、4 人舱总电 10 kWe」推算为 0.6–2.0 kWe。是推算，不是月面实测。",
+   "pending": "Oriti/NASA Glenn 2026-11-30 问：40 kWe 站级固定负荷（含热控）按多少 kW"
   },
   {
    "id": "isru_water_power",
@@ -305,7 +318,8 @@
    "source": "https://ntrs.nasa.gov/api/citations/20210016820/downloads/WaterMiningArchitecture_PTMSS2021_Kleinhenz.pdf",
    "confidence": "中",
    "type": "研究估计",
-   "note": "Kleinhenz 2021（PTMSS，NTRS 20210016820）：10 t 氧气 / 225 天方案总电功率 68 kW；其中采矿功率永久阴影区约 22 kW、受照坡面约 46 kW，电解制氧约 11.8 kW。三值取整后作为区间。只覆盖「挖掘—加热—电解」路线，冷阱路线不同。"
+   "note": "Kleinhenz 2021（PTMSS，NTRS 20210016820）：10 t 氧气 / 225 天方案总电功率 68 kW；其中采矿功率永久阴影区约 22 kW、受照坡面约 46 kW，电解制氧约 11.8 kW。三值取整后作为区间。只覆盖「挖掘—加热—电解」路线，冷阱路线不同。",
+   "pending": "Abbud-Madrid/Mines 2026-11-30 问：PSR 采矿 22 kW 是否仍代表当前方案"
   },
   {
    "id": "isru_duty_cycle",

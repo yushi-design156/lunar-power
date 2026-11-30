@@ -1,0 +1,22 @@
+To: john.h.scott@nasa.gov
+Subject: Distribution losses for a ~10 km lunar surface grid
+From: yshi1769@gmail.com
+Content-Type: text/plain; charset=UTF-8
+
+Dear Dr. Scott,
+
+I am building an open calculator for lunar south pole power bases - public code, hourly simulation,
+every parameter sourced and graded. One thing my model does not contain at all is distribution loss
+between the reactor and the loads.
+
+Your "On the Moon to Stay" material describes a roughly 10 km, roughly 100 kW architecture at the
+south pole. If you have a working figure for cable and conversion loss over that distance, even a
+range, I would add it as an explicit parameter with your citation instead of silently assuming zero.
+
+If zero is close enough for a first-order estimate, that is also useful to hear - it tells me the
+error bar is in the reactor mass, not the wiring.
+
+Thank you,
+Yushi
+Product design, year 1, Shandong University of Art & Design
+Code and tests: https://github.com/yushi-design156/lunar-power

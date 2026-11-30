@@ -1,0 +1,23 @@
+To: salvatore.m.oriti@nasa.gov
+Subject: One number question: station overhead kW for the 40 kWe FSP concept
+From: yshi1769@gmail.com
+Content-Type: text/plain; charset=UTF-8
+
+Dear Mr. Oriti,
+
+I built a small open calculator for lunar south pole power bases: given a reactor size and a crew
+size it returns blackout hours, mass to land and launch cost. All 34 inputs carry a source and a
+confidence grade, and the test suite is public.
+
+One number I cannot find in any primary source is the station-level overhead load (crew systems,
+habitat thermal control, comms) your team assumes when sizing a 40 kWe FSP for a given crew. I
+currently use 6.0 kWe of crew systems plus 1.2 kWe of thermal control per 4-person module,
+back-derived from BVAD. That single assumption halves my crew ceiling: 15 people become 8.
+
+Could you point me to the document or the number your team uses? One line is enough, and I will
+cite it with your name or the document ID.
+
+Thank you,
+Yushi
+Product design, year 1, Shandong University of Art & Design
+Code and tests: https://github.com/yushi-design156/lunar-power

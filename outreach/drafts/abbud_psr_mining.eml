@@ -1,0 +1,22 @@
+To: aabbudma@mines.edu
+Subject: Is 22 kW still the right number for PSR ice mining?
+From: yshi1769@gmail.com
+Content-Type: text/plain; charset=UTF-8
+
+Dear Dr. Abbud-Madrid,
+
+I am a first-year design student building an open lunar power-base calculator: 34 sourced
+parameters, hourly simulation, public code and tests. It answers one question - for a given power
+source, how many people can live at the south pole without a blackout.
+
+My ISRU load comes from Kleinhenz 2021: 68 kW for the full oxygen production chain, of which 22 kW
+is PSR mining, at a 0.6 duty cycle. That load alone drops a 100 kWe base from 20 people to 4.
+
+Is 22 kW still representative of the mining step in current concepts at Mines, or has it moved? If
+there is a better reference I should cite, I would rather replace an outdated number than defend
+it. One line is enough.
+
+Thank you for your time,
+Yushi
+Product design, year 1, Shandong University of Art & Design
+Code and tests: https://github.com/yushi-design156/lunar-power
