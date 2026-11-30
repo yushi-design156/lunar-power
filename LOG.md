@@ -84,3 +84,11 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 - `docs/index.html` 重建 53,900 B（52.6 KB），页面内参数 34 项（未知 1）。
 - 新建 `docs/results-v0.3.md`：20 kWe/7 人总质量 1.740→1.913 t（散热器 0.173 t，+9.9%）；100 kWe/7 人 8.700→9.565 t（散热器 0.865 t）；散热器比质量 2.0↔13.0 时总质量 1.86↔2.55 t（dTons 0.682）。
 - 未做：ISRU/通信/热控三组参数未并入 `sim.js` 负荷；LTV 充电功率无数字。
+
+## 第 1 天（续 2）— 机会验证第 1 步跑通（2026-11-30）
+- 装 skyfield/sgp4 到项目内 `.deps`（23 MB，无全局安装）；CelesTrak `active` 组 TLE 缓存 `data/tle/active.tle`（10,576 颗 STARLINK）
+- 写 `scripts/passes.py`：200 颗 STARLINK × 3 站（北京/喀什/三亚）× 7 天 × 仰角 10°，**6.24 s** 出 **15,488 次过境**，中位 280 s
+- 峰值同时可见：北京 13、喀什 12、三亚 8；覆盖率 91.55% / 91.40% / 80.76%
+- 写 `scripts/coverage_page.py` → `out/coverage_active.html`（10 KB 单文件，内联 SVG 每小时柱图）
+- 写 `docs/results-passes.md`（方法/数字/合理性检查/不能证明什么/下一步）
+- `docs/opportunity_stack.md` 动作 1 标记完成；提交 `8292923`
