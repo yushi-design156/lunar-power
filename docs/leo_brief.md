@@ -15,8 +15,8 @@
 
 | | Starlink | 中国 GW 星座 | 千帆 | Amazon Leo (原 Kuiper) | OneWeb（Eutelsat） |
 |---|---|---|---|---|---|
-|| 在轨数 (CelesTrak) | 11,182 (verified via CSV) | 270 (HULIANWANG DIGUI) | ~275（需查 manifest） | 427 (KUIPER prefix) | 651 (CelesTrak active CSV; unique NORAD IDs) |
-|| **leo_count.py** | ✅ Working (CSV parse) | ✅ Working | ⚠️ Needs manifest dedup for A/B/C triplets | ✅ Working | ✅ Working |
+| 在轨数 (CelesTrak) | 11,182 (verified via CSV) | 270 (HULIANWANG DIGUI) | ~275（McDowell cross-ref: 276，差异≤1）确认 via Planet4589 stats.html | 427 (KUIPER prefix) | 651 (CelesTrak active CSV; unique NORAD IDs) |
+| **leo_count.py** | ✅ Working (CSV parse) | ✅ Working | ✅ Verified (275 vs McDowell 276, diff≤1) | ✅ Working | ✅ Working |
 | 规划数 | ~34,900申报(ITU),已获15K授权;Gen1 4408+Gen2~11000在轨 | 12,992; 2029年底部署GW-A1约1300颗 | ~324年内目标,远期>16,000 | >7736 (FCC授权);已发射≥400颗(2026-11) | 720已批(Eutelsat运营需要) |
 | 发射方式 | 自有 Falcon 9 | 长征系列，可回收在试验 | 长征系列 | ULA/Atlas V、Falcon 9 | Soyuz（已断）、ISRO |
 | 终端 | 自研相控阵 | 未公开 | 未公开 | 自研 | 自研 |
