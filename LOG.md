@@ -193,3 +193,17 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 - `scripts/link_budget.py`：465 km（TLE 反推）、11.5 GHz、EIRP 32.71 dBW、G/T 6.19 dB/K → **100 Mbps 只需 5.8° 仰角**；论文 168.47 dB 路径损耗按 550 km 高度算，真实斜距差 **+1.98 dB**
 - 产物：`out/scaling.html`、`out/coverage_full20.html`、`docs/results-scaling.md`、`docs/outreach.md`
 - commit `0706ca2`，`npm test` 14/14，工作区 clean
+
+## 第 4 天（2026-11-30 深夜）— 回 P0：把「写了没用的参数」接上，人数量限腰斩
+
+- 参数审计：34 个参数里 12 个没进任何公式。逐一处理：9 个接进模型，5 个在 `docs/param_usage.md` 标「报告用」
+- 固定负荷真进公式：科研 1.0 + 乘员系统 6.0×ceil(N/4) + 通信 0.35 + 热控 1.2×ceil(N/4) → 4 人 8.55 kW、8 人 15.75 kW
+- 单堆人数量限（停电量 0）：20 kWe 7→**4 人**；40 kWe 15→**8 人**；100 kWe 38→**20 人**（−47%）
+- 发现两个真 bug：① 配板面积把 `(1-尘损)` 写进分母，与供给端抵消 → 灰尘参数数学上无效；② duty=0.6 被整数取整成 15/24=62.5%
+- 尘改时间模型：12 月 2%；常数 40% 时 4 人光伏方案 **441 h 停电**，时间模型 0 h → 自然积尘不是约束，着陆扬尘才是
+- 低温电池接上：可用容量 ×0.7，质量不变、停电风险变大，页面可一键关
+- 发射成本接上：3.83 t → 10.4 M USD（2,720 USD/kg，到 LEO，不含着陆器）
+- 页面新增 5 个控件 + 第一张 KPI 改成「可支撑人数」；默认态 40 kWe / 8 人 / 3.83 t / 26% 着陆器
+- `tests/loads.test.js` 8 项（含参数审计），`npm test` **22/22**；`docs/index.html` 63.7 KB、0 外部请求
+- 文档：`docs/results-v0.4.md`、`docs/param_usage.md`、README 重写（旧版还写着 7 人 / 31 参数 / 11 测试）
+- 删掉 40 B 的坏 PDF `docs/refs/radiator_mw2022.pdf`

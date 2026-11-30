@@ -61,12 +61,41 @@ export function buildScenario(raw, optsIn = {}) {
   const storageHours = site.storageOverride ?? typical(site.storage);
 
   const perPerson = typical('crew_power_per_person');
-  const science = typical('science_power');
-  const loadKW = opts.persons * perPerson + science;
+
+  // 站级固定负荷（不随人数变）：科研 + 乘员系统 + 通信 + 热控。
+  // overhead='none' 复现 v0.3 旧口径（只有科研电），用于对照；默认 'full'。
+  const overheadMode = opts.overhead ?? 'full';
+  const OVERHEAD_IDS = ['science_power', 'crew_systems_power', 'comms_power', 'habitat_thermal'];
+  // 乘员系统(6.0) 与热控(1.2) 的原文口径是「4 人舱」，按 ceil(人数/4) 分舱累加；
+  // 科研与通信是整站固定值，不随人数变。
+  const habModules = Math.max(1, Math.ceil(opts.persons / 4));
+  const PER_MODULE = { crew_systems_power: habModules, habitat_thermal: habModules };
+  const overheadItems = OVERHEAD_IDS.map((id) => {
+    const mult = PER_MODULE[id] ?? 1;
+    return {
+      id, name: get(id).name, kw: +(typical(id) * mult).toFixed(3), mult,
+      confidence: get(id).confidence, source: get(id).source || '无（假设）',
+    };
+  });
+  const overheadKW = overheadMode === 'none'
+    ? 0
+    : overheadItems.reduce((a, b) => a + b.kw, 0);
+  const baseKW = overheadKW;
+  const loadKW = opts.persons * perPerson + baseKW;
 
   const insolation = typical('solar_insolation') / 1000; // W/m2 -> kW/m2
   const eff = typical('solar_cell_efficiency');
-  const dust = typical('dust_degradation');
+  // 月尘：v0.3 把「2 mg/cm² 沉积 → 出力降 40%」当成常数效率损失，
+  // 但自然沉积只有 0.1 mg/cm²/年，等于把 20 年的积尘压到第一年。
+  // v0.4 改为时间模型：loss = 沉积率 × 月数 × 每 mg 损失，封顶 0.8。
+  const months = opts.months ?? 12;
+  const dustModel = opts.dustModel ?? 'time';
+  const dustAccum = typical('dust_accumulation');
+  const dustPerMg = typical('dust_loss_per_mg');
+  const dustFixed = get('dust_degradation').typical;
+  const dust = dustModel === 'fixed'
+    ? (dustFixed ?? 0)
+    : Math.min(0.8, dustAccum * (months / 12) * dustPerMg);
 
   // 反应堆先算：混合方案里光伏只需要补"堆覆盖不到的那部分负荷"，
   // 否则会买一块永远用不上的太阳阵（第 1 版就犯了这个错：hybrid 比 reactor 还重 0.5 t）。
@@ -79,7 +108,9 @@ export function buildScenario(raw, optsIn = {}) {
   // 设计选择（C）：面积按"平均出力 = 需补负荷"配（mean），或按"照亮时带满"配（peak）。
   const sizing = opts.sizing ?? 'mean';
   const solarPeakKWNeeded = sizing === 'mean' ? uncoveredKW / illum : uncoveredKW;
-  const areaM2 = solarPeakKWNeeded / (insolation * eff * (1 - dust));
+  // 面积按「洁净板」配；积尘造成的出力损失由 solarPeakKW() 在供给端扣。
+  // 若把 (1-dust) 写进分母，灰尘会被面积抵消，参数等于没用（v0.3 就是这样）。
+  const areaM2 = solarPeakKWNeeded / (insolation * eff);
 
   // 储能只为"反应堆覆盖不到的负荷"配。
   const reactorShare = opts.mode === 'solar+battery' ? 0 : Math.min(1, reactorKW / loadKW);
@@ -94,10 +125,11 @@ export function buildScenario(raw, optsIn = {}) {
     load: {
       persons: opts.persons,
       perPersonKW: perPerson,
-      baseKW: science,
-      isru: opts.isruKW ? { kw: opts.isruKW, duty: 0.5 } : null,
+      baseKW,
+      isru: opts.isruKW ? { kw: opts.isruKW, duty: typical('isru_duty_cycle') } : null,
       rover: null,
     },
+    costPerKg: typical('launch_cost'),
     reactor: {
       powerKWe: reactorKWe,
       specificMassKgPerKWe: typical('reactor_specific_mass'),
@@ -118,6 +150,7 @@ export function buildScenario(raw, optsIn = {}) {
       capacityKWh: batteryUsableKWh / dod,
       roundTrip: typical('battery_roundtrip'),
       dod,
+      coldFactor: opts.coldBattery === false ? 1 : typical('battery_low_temp'),
       specificEnergyWhPerKg: typical('battery_specific_energy'),
       packOverhead: typical('battery_pack_overhead'),
       initialSOC: 1,
@@ -129,6 +162,12 @@ export function buildScenario(raw, optsIn = {}) {
     { what: '站点光照占比', value: illum, src: get(site.illum), ...cov(site.illum) },
     { what: '所需储能时长', value: storageHours, unit: 'h', src: get('storage_hours_required'), ...cov('storage_hours_required') },
     { what: '每人用电', value: perPerson, unit: 'kWe', src: get('crew_power_per_person'), ...cov('crew_power_per_person') },
+    ...(overheadMode === 'none' ? [] : overheadItems.map((o) => ({
+      what: `固定负荷·${o.name}${o.mult > 1 ? ` ×${o.mult} 舱` : ''}`, value: o.kw, unit: 'kWe', src: get(o.id), confidence: o.confidence, type: '参数',
+    }))),
+    { what: '固定负荷合计（科研+乘员系统+通信+热控）', value: +overheadKW.toFixed(2), unit: 'kWe', source: '本模型相加', confidence: 'C', type: '推算' },
+    { what: `月尘导致的光伏出力损失（${months} 个月）`, value: +(dust * 100).toFixed(1), unit: '%', source: `沉积率 ${dustAccum} mg/cm²/年 × ${dustPerMg}/mg`, confidence: '中', type: '推算' },
+    { what: '发射成本单价（到 LEO，不含着陆器）', value: typical('launch_cost'), unit: 'USD/kg', src: get('launch_cost'), ...cov('launch_cost') },
     { what: '光伏面积（由负荷反推）', value: Math.round(areaM2), unit: 'm²', source: '本模型推算', confidence: 'C', type: '推算' },
     { what: '电池容量（由储能小时反推）', value: Math.round(batteryUsableKWh), unit: 'kWh', source: '本模型推算', confidence: 'C', type: '推算' },
     { what: '反应堆功率', value: reactorKWe, unit: 'kWe', src: get('reactor_power'), ...cov('reactor_power') },
@@ -138,7 +177,13 @@ export function buildScenario(raw, optsIn = {}) {
   const unknowns = raw.params.filter((p) => p.type === '未知').map((p) => p.id);
   const top = TOP5.map((id) => get(id));
 
-  return { params, assumptions, unknowns, top, meta: raw.meta, site: opts.site, sizing };
+  const launchCostUSD = null; // 由 sim.simulate 用 params.costPerKg × 总质量给出
+  return {
+    params, assumptions, unknowns, top, meta: raw.meta, site: opts.site, sizing,
+    overhead: { mode: overheadMode, kw: +overheadKW.toFixed(2), items: overheadItems },
+    loadKW: +loadKW.toFixed(2), dustLoss: +dust.toFixed(4), dustModel, months,
+    launchCostUSD,
+  };
 }
 
 /** 敏感性（龙卷风图）：每个参数推到 min / max，看停电小时数与总质量怎么变。 */

@@ -21,6 +21,18 @@ function req(obj, key, where) {
 }
 
 /** 每小时负荷（kW）。负荷 = 基础 + 每人×人数 + ISRU（按占空比）+ 探测车（按占空比）。 */
+/**
+ * 占空比按「每天前 24×duty 小时开机」实现；跨小时边界的部分按比例计入，
+ * 否则 duty=0.6 会被整数取整成 15/24=62.5%。
+ */
+function dutyFraction(hour, duty) {
+  if (!(duty > 0)) return 0;
+  const start = 0;
+  const end = 24 * Math.min(duty, 1);
+  const h = hour % 24;
+  return Math.max(0, Math.min(h + 1, end) - Math.max(h, start));
+}
+
 function loadAt(hour, load) {
   const persons = req(load, 'persons', 'load');
   const perPerson = req(load, 'perPersonKW', 'load');
@@ -28,15 +40,9 @@ function loadAt(hour, load) {
   let kw = base + persons * perPerson;
 
   const isru = load.isru ?? null;
-  if (isru && isru.kw) {
-    const duty = isru.duty ?? 0;
-    if (duty > 0 && hour % 24 < 24 * duty) kw += isru.kw;
-  }
+  if (isru && isru.kw) kw += isru.kw * dutyFraction(hour, isru.duty ?? 0);
   const rover = load.rover ?? null;
-  if (rover && rover.kw) {
-    const duty = rover.duty ?? 0;
-    if (duty > 0 && hour % 24 < 24 * duty) kw += rover.kw;
-  }
+  if (rover && rover.kw) kw += rover.kw * dutyFraction(hour, rover.duty ?? 0);
   return kw;
 }
 
@@ -84,7 +90,9 @@ export function simulate(params) {
   const b = req(params, 'battery', 'battery');
   const capacity = req(b, 'capacityKWh', 'battery');       // 铭牌容量
   const dod = req(b, 'dod', 'battery');                    // 允许放电深度
-  const usable = capacity * dod;                            // 可用能量
+  const cold = b.coldFactor ?? 1;                           // 低温容量保持率（1 = 忽略）
+  if (!(cold > 0 && cold <= 1)) throw new Error(`coldFactor 必须在 (0,1]，实际 ${cold}`);
+  const usable = capacity * dod * cold;                      // 可用能量
   const rt = Math.sqrt(req(b, 'roundTrip', 'battery'));     // 充/放各一半损耗
   const initialSOC = b.initialSOC ?? 1;
 
@@ -122,6 +130,17 @@ export function simulate(params) {
   }
 
   const mass = massBreakdown(params, { useSolar, useReactor, solarPeak, capacity, dod });
+  const costPerKg = params.costPerKg ?? 0;
+  const launchCostUSD = costPerKg > 0 ? Math.round(mass.totalKg * costPerKg) : null;
+  const loadBreakdown = {
+    personKW: +((params.load.persons ?? 0) * (params.load.perPersonKW ?? 0)).toFixed(2),
+    baseKW: +(params.load.baseKW ?? 0).toFixed(3),
+    isruPeakKW: params.load.isru ? +params.load.isru.kw.toFixed(2) : 0,
+    isruAvgKW: params.load.isru ? +(params.load.isru.kw * (params.load.isru.duty ?? 0)).toFixed(2) : 0,
+    totalKW: +loadArr[0].toFixed(2),
+    avgKW: +(loadArr.reduce((a, b) => a + b, 0) / hours).toFixed(2),
+    peakKW: +Math.max(...loadArr).toFixed(2),
+  };
 
   return {
     supply,
@@ -132,6 +151,10 @@ export function simulate(params) {
     minSOC: Math.min(...socArr),
     totalMassKg: mass.totalKg,
     massBreakdown: mass,
+    launchCostUSD,
+    costPerKg,
+    loadBreakdown,
+    usableKWh: usable,
   };
 }
 

@@ -70,7 +70,7 @@
 <div class="wrap">
   <header>
     <h1>月球南极电力基地模拟器
-      <small>Lunar South Pole Power Simulator · v0.1</small>
+      <small>Lunar South Pole Power Simulator · v1.0（模型 v0.4）</small>
     </h1>
     <div class="meta">
       <b>数据截止</b> {{ASOF}}<br>
@@ -90,8 +90,8 @@
             <label>供电方式 <b id="l-mode">hybrid</b></label>
             <div class="seg" id="seg-mode">
               <button data-v="solar+battery">光伏+电池</button>
-              <button data-v="reactor">核裂变堆</button>
-              <button data-v="hybrid" class="on">混合</button>
+              <button data-v="reactor" class="on">核裂变堆</button>
+              <button data-v="hybrid">混合</button>
             </div>
           </div>
           <div class="ctl">
@@ -110,20 +110,43 @@
             </div>
           </div>
           <div class="ctl">
-            <label>驻留人数 <b><span id="v-persons">4</span> 人</b></label>
-            <input type="range" id="r-persons" min="0" max="12" step="1" value="8">
+            <label>驻留人数 <b><span id="v-persons">8</span> 人</b></label>
+            <input type="range" id="r-persons" min="0" max="40" step="1" value="8">
           </div>
           <div class="ctl">
-            <label>反应堆功率 <b><span id="v-reactor">100</span> kWe</b></label>
-            <input type="range" id="r-reactor" min="20" max="100" step="10" value="20">
+            <label>反应堆功率 <b><span id="v-reactor">40</span> kWe</b></label>
+            <input type="range" id="r-reactor" min="20" max="100" step="10" value="40">
           </div>
           <div class="ctl">
-            <label>ISRU 取水负荷 <b><span id="v-isru">0</span> kW（占空比 0.5）</b></label>
-            <input type="range" id="r-isru" min="0" max="100" step="10" value="0">
+            <label>ISRU 取水负荷 <b><span id="v-isru">0</span> kW × 占空比 <span id="v-duty">0.6</span></b></label>
+            <input type="range" id="r-isru" min="0" max="68" step="2" value="0">
+            <div class="seg" id="seg-isru" style="margin-top:6px">
+              <button data-v="0" class="on">关</button>
+              <button data-v="22">22（PSR 采矿）</button>
+              <button data-v="68">68（全流程）</button>
+            </div>
+          </div>
+          <div class="ctl">
+            <label>站级固定负荷 <b id="l-overhead">计入（科研+乘员系统+通信+热控）</b></label>
+            <div class="seg" id="seg-overhead">
+              <button data-v="full" class="on">计入</button>
+              <button data-v="none">不计（v0.3 旧口径）</button>
+            </div>
+          </div>
+          <div class="ctl">
+            <label>运行月数（积尘） <b><span id="v-months">12</span> 月</b></label>
+            <input type="range" id="r-months" min="1" max="120" step="1" value="12">
+          </div>
+          <div class="ctl">
+            <label>电池低温折扣 <b id="l-cold">按 battery_low_temp</b></label>
+            <div class="seg" id="seg-cold">
+              <button data-v="on" class="on">计入</button>
+              <button data-v="off">忽略</button>
+            </div>
           </div>
           <div class="note" style="margin-top:-4px">
-            默认 ISRU 取水功率在 <code>parameters.json</code> 里是「未知」，所以默认 0；
-            不是"不需要"，是"没有可靠数字"。
+            ISRU 68 kW 出自 Kleinhenz 2021（PTMSS，NTRS 20210016820）「10 t 氧气 / 225 天」方案总功率，
+            22 kW 是其中永久阴影区采矿部分；净负荷 = 功率 × 占空比。固定负荷按 ceil(人数/4) 分舱累加。
           </div>
         </div>
       </div>
@@ -141,10 +164,12 @@
     <!-- 右：结果 -->
     <div>
       <div class="kpis">
+        <div class="kpi" id="k-crew"><div class="k">可支撑人数</div><div class="v">—</div><div class="s">当前电源下不停电</div></div>
         <div class="kpi" id="k-blackout"><div class="k">停电小时</div><div class="v">—</div><div class="s">30 天内</div></div>
         <div class="kpi" id="k-unmet"><div class="k">未供电能量</div><div class="v">—</div><div class="s">kWh</div></div>
         <div class="kpi" id="k-soc"><div class="k">电池最低 SOC</div><div class="v">—</div><div class="s">可用容量归一</div></div>
         <div class="kpi" id="k-mass"><div class="k">发射质量</div><div class="v">—</div><div class="s">t / 着陆器 15 t</div></div>
+        <div class="kpi" id="k-cost"><div class="k">发射成本</div><div class="v">—</div><div class="s">USD/kg 到 LEO</div></div>
       </div>
 
       <div class="chartbox">
@@ -197,7 +222,7 @@
       </div>
     </div>
     <div class="panel">
-      <h2>10 个「未知」参数（模型里当 0 / 不参与）</h2>
+      <h2>未知参数（模型里当 0 / 不参与）</h2>
       <div class="body">
         <div class="note" id="unknowns"></div>
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
@@ -224,7 +249,8 @@ const PARAMETERS = {{PARAMS_JSON}};
 {{SIM_JS}}
 {{SCENARIO_JS}}
 
-const S = { mode:'hybrid', site:'shackleton', sizing:'mean', persons:8, reactorKWe:20, isruKW:0, days:{{DAYS}} };
+const S = { mode:'reactor', site:'shackleton', sizing:'mean', persons:8, reactorKWe:40, isruKW:0,
+            overhead:'full', months:12, coldBattery:true, days:{{DAYS}} };
 const $ = (id)=>document.getElementById(id);
 const fmt = (v,d=1)=> (v==null||Number.isNaN(v))?'—':Number(v).toFixed(d);
 
@@ -234,14 +260,24 @@ function calc(st){
   return {sc, r};
 }
 
-function pick(){ return {mode:S.mode, site:S.site, sizing:S.sizing, persons:S.persons, reactorKWe:S.reactorKWe, isruKW:S.isruKW, days:S.days}; }
+function pick(){ return {mode:S.mode, site:S.site, sizing:S.sizing, persons:S.persons, reactorKWe:S.reactorKWe,
+  isruKW:S.isruKW, overhead:S.overhead, months:S.months, coldBattery:S.coldBattery, days:S.days}; }
 
 function render(){
   const {sc, r} = calc(pick());
   const tons = r.totalMassKg/1000;
   const lander = PARAMETERS.params.find(p=>p.id==='lander_payload').typical/1000;
 
-  // KPI
+  // KPI：可支撑人数（0–40 二分扫描，停电 0 的最大人数）
+  let maxCrew = 0;
+  for (let n = 0; n <= 40; n++) {
+    const x = calc({...pick(), persons: n});
+    if (x.r.blackoutHours === 0) maxCrew = n; else break;
+  }
+  $('k-crew').className = 'kpi ' + (maxCrew >= S.persons ? 'ok' : 'bad');
+  $('k-crew').children[1].textContent = maxCrew + ' 人';
+  $('k-crew').children[2].textContent = maxCrew >= S.persons ? `够用（当前 ${S.persons} 人）` : `当前 ${S.persons} 人超载`;
+
   $('k-blackout').className = 'kpi ' + (r.blackoutHours===0?'ok':(r.blackoutHours<24?'warn':'bad'));
   $('k-blackout').children[1].textContent = r.blackoutHours;
   $('k-unmet').className = 'kpi ' + (r.unmetEnergyKWh===0?'ok':'warn');
@@ -253,13 +289,21 @@ function render(){
   $('k-mass').className = 'kpi ' + (tons<=lander?'ok':'bad');
   $('k-mass').children[1].textContent = fmt(tons,2);
   $('k-mass').children[2].textContent = 't / 着陆器 ' + fmt(lander,0) + ' t（' + fmt(tons/lander*100,0) + '%）';
+  if (r.launchCostUSD == null) {
+    $('k-cost').children[1].textContent = '—';
+  } else {
+    $('k-cost').children[1].textContent = (r.launchCostUSD/1e6).toFixed(1) + 'M';
+    $('k-cost').children[2].textContent = fmt(r.costPerKg,0) + ' USD/kg（到 LEO，不含着陆器）';
+  }
 
   // 质量条
   const mb = r.massBreakdown;
   const parts = [['反应堆', mb.reactorKg, 'var(--warn)'], ['光伏', mb.solarKg, 'var(--acc)'], ['电池', mb.batteryKg, 'var(--vio)']];
   $('mass-legend').innerHTML = parts.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} ${fmt(v/1000,2)} t</span>`).join('');
   $('mass-bar').innerHTML = parts.map(([n,v,c])=>`<i style="background:${c};width:${(v/r.totalMassKg*100)||0}%"></i>`).join('');
-  $('mass-note').textContent = mb.missing.length ? ('缺参数未计入：'+mb.missing.join(', ')) : '三项都已计入；散热器不在模型里。';
+  $('mass-note').textContent = mb.missing.length
+    ? ('缺参数未计入：'+mb.missing.join(', '))
+    : `四项都已计入（堆 ${fmt(mb.reactorKg/1000,2)} t / 散热器 ${fmt(mb.radiatorKg/1000,2)} t）；堆废热按 ${fmt(PARAMETERS.params.find(p=>p.id==='reactor_heat_ratio').typical,2)} kWt/kWe。`;
 
   drawSupply(r);
   drawSOC(r);
@@ -275,7 +319,7 @@ function render(){
   // 假设表
   $('t-assume').querySelector('tbody').innerHTML = sc.assumptions.map(a=>{
     const cls = a.confidence==='A'?'A':a.confidence==='B'?'B':a.confidence==='C'?'C':'U';
-    return `<tr><td>${a.what}</td><td class="n">${typeof a.value==='number'?fmt(a.value, a.value<1?3:1):a.value}</td><td>${a.unit||''}</td><td class="note" style="max-width:520px;word-break:break-all">${a.source||'—'}</td><td><span class="tag ${cls}">${a.confidence||'—'}</span> <span class="note">${a.type||''}</span></td></tr>`;
+    return `<tr><td>${a.what}</td><td class="n">${typeof a.value==='number'?fmt(a.value, a.value===0?0:(Math.abs(a.value)<1?3:1)):a.value}</td><td>${a.unit||''}</td><td class="note" style="max-width:520px;word-break:break-all">${a.source||'—'}</td><td><span class="tag ${cls}">${a.confidence||'—'}</span> <span class="note">${a.type||''}</span></td></tr>`;
   }).join('');
 
   // TOP5
@@ -287,7 +331,7 @@ function render(){
   $('unknowns').textContent = sc.unknowns.join('、');
 
   // 图注
-  $('c1-note').textContent = `峰值负荷 ${fmt(Math.max(...r.load),1)} kW ｜ 峰值供给 ${fmt(Math.max(...r.supply),1)} kW`;
+  $('c1-note').textContent = `峰值负荷 ${fmt(Math.max(...r.load),1)} kW ｜ 峰值供给 ${fmt(Math.max(...r.supply),1)} kW ｜ 人员 ${r.loadBreakdown.personKW} + 固定 ${r.loadBreakdown.baseKW} + ISRU ${r.loadBreakdown.isruPeakKW}`;
   $('c2-note').textContent = `容量 ${fmt(sc.params.battery.capacityKWh,0)} kWh ｜ 最低 ${fmt(r.minSOC*100,0)}%`;
 }
 
@@ -410,8 +454,25 @@ function bindRange(id, key, out, suffix=''){
   });
 }
 bindRange('r-persons','persons','v-persons');
+$('v-persons').textContent = S.persons; $('v-reactor').textContent = S.reactorKWe; $('v-isru').textContent = S.isruKW; $('v-months').textContent = S.months;
 bindRange('r-reactor','reactorKWe','v-reactor');
 bindRange('r-isru','isruKW','v-isru');
+bindRange('r-months','months','v-months');
+$('v-duty').textContent = PARAMETERS.params.find(p=>p.id==='isru_duty_cycle').typical;
+document.querySelectorAll('#seg-isru button').forEach(b=>b.addEventListener('click',()=>{
+  S.isruKW=Number(b.dataset.v); $('r-isru').value=S.isruKW; $('v-isru').textContent=S.isruKW;
+  document.querySelectorAll('#seg-isru button').forEach(x=>x.classList.toggle('on',x===b)); render();
+}));
+document.querySelectorAll('#seg-overhead button').forEach(b=>b.addEventListener('click',()=>{
+  S.overhead=b.dataset.v;
+  $('l-overhead').textContent = S.overhead==='full' ? '计入（科研+乘员系统+通信+热控）' : '不计（v0.3 旧口径）';
+  document.querySelectorAll('#seg-overhead button').forEach(x=>x.classList.toggle('on',x===b)); render();
+}));
+document.querySelectorAll('#seg-cold button').forEach(b=>b.addEventListener('click',()=>{
+  S.coldBattery = b.dataset.v==='on';
+  $('l-cold').textContent = S.coldBattery ? '按 battery_low_temp 打折' : '忽略（常温）';
+  document.querySelectorAll('#seg-cold button').forEach(x=>x.classList.toggle('on',x===b)); render();
+}));
 
 $('btn-json').addEventListener('click', ()=>{
   const {sc,r}=calc(pick());
@@ -424,7 +485,7 @@ $('btn-json').addEventListener('click', ()=>{
 });
 
 $('btn-cmd').addEventListener('click', ()=>{
-  const cmd=`node -e "import('./src/scenario.js').then(async m=>{const s=m.loadParameters(undefined,{mode:'${S.mode}',site:'${S.site}',sizing:'${S.sizing}',persons:${S.persons},reactorKWe:${S.reactorKWe},isruKW:${S.isruKW}});const r=(await import("./src/sim.js")).simulate(s.params);console.log(r.blackoutHours,r.unmetEnergyKWh,r.minSOC,(r.totalMassKg/1000).toFixed(2))})"`;
+  const cmd=`node -e "Promise.all([import('./src/io.js'),import('./src/sim.js')]).then(([io,sim])=>{const s=io.loadParameters(undefined,{mode:'${S.mode}',site:'${S.site}',sizing:'${S.sizing}',persons:${S.persons},reactorKWe:${S.reactorKWe},isruKW:${S.isruKW},overhead:'${S.overhead}',months:${S.months},coldBattery:${S.coldBattery}});const r=sim.simulate(s.params);console.log(r.blackoutHours,r.unmetEnergyKWh,r.minSOC,(r.totalMassKg/1000).toFixed(2),(r.launchCostUSD/1e6).toFixed(1)+'M')})"`;
   navigator.clipboard?.writeText(cmd);
   $('cmdout').innerHTML='已复制（在本项目目录下运行）：<br><code>'+cmd.replace(/</g,'&lt;')+'</code>';
 });

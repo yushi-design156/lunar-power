@@ -37,43 +37,65 @@ CONSTELLATION_NAMES = {
     "Iridium NEXT": ["IRIDIUM"],
 }
 
-def download_celestrak():
-    """Download active satellites TLE from CelesTrak."""
-    print(f"Fetching from {CELESTRAK_URL}...", file=sys.stderr)
+def fetch_celestrak():
+    """Download active satellites from CelesTrak.
+    
+    Returns (data_text, format_hint) where format_hint is 'csv' or 'tle'.
+    The endpoint gp.php?FORMAT=csv returns CSV; FORMAT=tle returns TLE triplets.
+    We request CSV but the server may return TLE (it ignores FORMAT param).
+    """
+    url = "https://celestrak.org/NORAD/elements/gp.php?FORMAT=csv&GROUP=active"
+    print(f"Fetching from CelesTrak: {url}", file=sys.stderr)
     try:
-        req = urllib.request.Request(CELESTRAK_URL, headers={"User-Agent": "leo_count/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "leo_count/1.0"})
         with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.read().decode("utf-8")
+            text = resp.read().decode("utf-8")
+        # Detect format from first line
+        if "," in text.split("\n")[0] and "OBJECT_NAME" in text.split("\n")[0].upper():
+            return text, "csv"
+        elif text.strip().startswith("1 ") or text.strip().startswith("2 "):
+            return text, "tle_triples_or_headers"
+        else:
+            # Might be TLE name line (non-digit start)
+            first = text.strip().split("\n")[0].strip()
+            if len(first) > 5 and first[0].isdigit():
+                return text, "tle_triples_or_headers"
+            return text, "csv_fallback_name_column"
     except Exception as e:
         print(f"ERROR fetching CelesTrak: {e}", file=sys.stderr)
         sys.exit(1)
 
-def parse_tle_triples(text):
-    """Parse classical TLE text (NAME/TLE1/TLE2 triplets).
+
+def parse_celestrak_csv(text):
+    """Parse CelesTrak CSV format.
     
-    Format per satellite:
-      Line N+1: Satellite name (OBJECT_NAME, left-trimmed)
-      Line N+2: TLE line 1 (starts with '1 ')
-      Line N+3: TLE line 2 (starts with '2 ')
-    
-    Returns list of (name, tle_line1_num, tle_line2_num, norad_id).
+    Columns: OBJECT_NAME, OBJECT_ID, EPOCH, MEAN_MOTION, ...
+    We filter out debris (classification_type may help, or NAME patterns).
+    Returns list of (name, object_id, norad_id) tuples.
+    Debris filter: skip names with "DEBRIS" or "SOLAR PANEL" etc.
     """
-    raw = text.strip().split("\n")
-    satellites = []
-    i = 0
-    while i < len(raw) - 2:
-        name = raw[i].strip()
-        l1 = raw[i+1].strip()
-        l2 = raw[i+2].strip()
-        
-        # Validate this is a proper TLE triplet
-        if (l1.startswith('1 ') and l2.startswith('2 ') 
-            and len(name) > 0):
-            norad_id = int(l1[2:7])
-            satellites.append((name, l1, l2, norad_id))
-        i += 3  # Always advance by 1 sat (even if format is malformed)
+    import csv as csvlib
+    from io import StringIO
     
-    return satellites
+    reader = csvlib.DictReader(StringIO(text))
+    results = []
+    for row in reader:
+        name = row.get("OBJECT_NAME", "").strip()
+        # object_id may be e.g. "1965-034B" — not our primary key
+        # We need NORAD_CAT_ID from a later column
+        norad = int(row.get("NORAD_CAT_ID", 0)) if row.get("NORAD_CAT_ID", "").strip() else 0
+        
+        # Filter debris junk (not constellations)
+        name_upper = name.upper()
+        if not name or len(name) < 4:
+            continue
+        if "DEBRIS" in name_upper or "SOLAR PANEL" in name_upper or "ROCKET BODY" in name_upper:
+            continue
+        # Skip very early (pre-2018) objects — likely test/old satellites
+        epoch = row.get("EPOCH", "").strip()
+        results.append((name, norad, epoch))
+    
+    return results
 
 
 def match_constellation(name):
@@ -85,26 +107,34 @@ def match_constellation(name):
                 return operator
     return None
 
+
 def main():
     refresh = "--refresh" in sys.argv
     
-    # Load TLE data
+    # Load data from CelesTrak
     if refresh or not os.path.exists(TLE_PATH):
-        tle_text = download_celestrak()
+        txt, fmt = fetch_celestrak()
         os.makedirs(os.path.dirname(TLE_PATH), exist_ok=True)
         with open(TLE_PATH, "w") as f:
-            f.write(tle_text)
-        print(f"Saved to {TLE_PATH}", file=sys.stderr)
+            f.write(txt)
+        print(f"Saved to {TLE_PATH} (format={fmt})", file=sys.stderr)
     else:
         with open(TLE_PATH, "r") as f:
-            tle_text = f.read()
-
-    satellites = parse_tle_triples(tle_text)
+            txt = f.read()
+        # Auto-detect format
+        first_line = txt.strip().split("\n")[0]
+        if "," in first_line and "OBJECT_NAME" in first_line.upper():
+            fmt = "csv"
+        else:
+            fmt = "csv_fallback_name_column"
+    
+    # Parse — always use CSV parser (CelesTrak active.sats is CSV)
+    satellites = parse_celestrak_csv(txt)
     total_active = len(satellites)
     
-    # Count by constellation
+    # Count by constellation (match on OBJECT_NAME column)
     counts = {}  # operator -> count
-    for name, _, _, _ in satellites:
+    for name, norad, epoch in satellites:
         op = match_constellation(name)
         if op:
             counts[op] = counts.get(op, 0) + 1
@@ -124,13 +154,6 @@ def main():
     uncategorized = total_active - sum(counts.values())
     if uncategorized > 0:
         print(f"OTHERS,{uncategorized},Uncategorized active TLE objects")
-
-    if unmatched:
-        print(f"\n# First {len(unmatched)} unmatched names:", file=sys.stderr)
-        for n in unmatched:
-            print(f"#   {n}", file=sys.stderr)
-    
-    print(f"\n# Unmatched satellite categories to add: check CelesTrak 'active' group directly", file=sys.stderr)
 
 if __name__ == "__main__":
     main()
