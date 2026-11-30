@@ -3,7 +3,7 @@
 一句话：**给定电源配置和人数，按小时算 30 天，告诉你停几小时电、要往月面送几吨、发射成本多少。**
 
 不是 3D 游戏，不是概念图。是一个可复现的计算器：34 个参数全部带来源，代码里没有写死的数字，
-22 个测试全过，参数—公式—结论每一层都能单独复核。
+24 个测试全过，参数—公式—结论每一层都能单独复核。
 
 ![界面](docs/shot.png)
 
@@ -28,7 +28,7 @@
 
 ```bash
 cd ~/Projects/lunar-power
-npm test                                  # 22 个测试：负荷、尘、低温电池、成本、参数审计
+npm test                                  # 24 个测试：负荷、尘、低温电池、成本、参数审计
 node scripts/capacity.js shackleton mean   # 各配置人数上限表
 node scripts/run_modes.js                  # 三方案对比
 python3 scripts/build_sim.py               # 重新生成 docs/index.html
@@ -67,7 +67,7 @@ docs/results-v0.4.md     当前结果表：人数量限、ISRU 代价、尘与�
 docs/param_usage.md      34 个参数逐个说明「进模型 / 只作报告用」
 docs/sources.md          A/B/C 分级定义与已核实来源
 docs/refs/               原始 PDF（NASA NTRS）
-tests/                   22 个测试（含一条参数审计）
+tests/                   24 个测试（含参数审计、单堆不配储能、overrides 生效）
 ```
 
 ## 设计原则
@@ -90,7 +90,7 @@ tests/                   22 个测试（含一条参数审计）
 - [x] 低温电池容量折扣
 - [x] 发射成本（2,720 USD/kg 到 LEO）
 - [x] 单文件离线界面（63 KB，0 外部请求）
-- [x] 22/22 测试通过
+- [x] 24/24 测试通过
 - [ ] 英文版说明
 - [ ] 月球车充电功率（缺原文，未知）
 

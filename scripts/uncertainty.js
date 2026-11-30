@@ -2,7 +2,7 @@
  * uncertainty.js — 量化「最不确定的 5 个参数」对答案的影响。
  *
  * 用法：node scripts/uncertainty.js [site] [reactorKWe]
- * 输出：每个参数推到区间两端后，20 kWe 堆能养几个人、多少吨。
+ * 输出：每个参数推到区间两端后，该堆功率能养几个人、多少吨。
  * 目的：让"哪个数字值得去查清楚"变成可比较的数，而不是感觉。
  */
 import { loadParameters } from '../src/io.js';
@@ -47,4 +47,5 @@ show('storage_hours_required', [68, 117]);
 show('battery_specific_energy', [200, 270]);
 show('reactor_availability', [0.85, 1.0]);
 console.log('---');
-console.log('未知参数（无法量化，只能标出来）：isru_water_power, comms_power, habitat_thermal, dust_accumulation, launch_cost');
+console.log('说明：单堆方案不配电池也不配光伏，所以 storage/battery/太阳阵参数的区间对本表无影响——这是模型边界，不是疏漏。');
+console.log('明确未知（不进计算）：rover_charge_power（月球车充电功率），见 docs/sources.md 第二节。');

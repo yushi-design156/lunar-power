@@ -84,3 +84,25 @@ test('参数审计：34 个参数要么被代码引用，要么在 docs/param_us
     .filter((id) => !blob.includes(id) && !reportOnly.has(id));
   assert.deepEqual(missing, [], `这些参数既没进模型也没在 param_usage.md 标报告用：${missing.join(', ')}`);
 });
+
+test('单堆方案不配储能：质量不随人数变，堆不够大就是全月停电', () => {
+  const a = run({ persons: 8, reactorKWe: 40, mode: 'reactor' });
+  const b = run({ persons: 20, reactorKWe: 40, mode: 'reactor' });
+  assert.equal(a.r.totalMassKg, b.r.totalMassKg, '单堆质量只由堆功率决定');
+  assert.equal(b.sc.params.battery.capacityKWh, 0, '单堆不应有储能');
+  assert.equal(b.r.blackoutHours, b.sc.params.days * 24, '负荷超过堆功率应全时段停电，而不是靠电池兜住');
+});
+
+test('overrides 必须真的进模型：可用率 0.85 会让 40 kWe 从 8 人掉到 7 人', () => {
+  const at = (v) => {
+    let best = 0;
+    for (let n = 0; n <= 40; n++) {
+      const sc = loadParameters(undefined, { persons: n, mode: 'reactor', reactorKWe: 40, overrides: { reactor_availability: v } });
+      const r = simulate(sc.params);
+      if (r.blackoutHours === 0) best = n; else break;
+    }
+    return best;
+  };
+  assert.equal(at(0.95), 8);
+  assert.equal(at(0.85), 7, '覆盖可用率后应少一个人，否则参数没被读');
+});

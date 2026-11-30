@@ -1,3 +1,5 @@
+> **历史版本（v0.1），数字已被 v0.4 取代，不要引用。** 当前结果见 `docs/results-v0.4.md`。
+
 # 第 1 版结果：4 人基地 / 30 天 / 每小时仿真
 
 生成命令：`node scripts/run_modes.js`（数字全部来自 `parameters.json`，代码无硬编码）

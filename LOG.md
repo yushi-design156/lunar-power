@@ -207,3 +207,7 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 - `tests/loads.test.js` 8 项（含参数审计），`npm test` **22/22**；`docs/index.html` 63.7 KB、0 外部请求
 - 文档：`docs/results-v0.4.md`、`docs/param_usage.md`、README 重写（旧版还写着 7 人 / 31 参数 / 11 测试）
 - 删掉 40 B 的坏 PDF `docs/refs/radiator_mw2022.pdf`
+- 修三个真 bug：尘损写在配板面积分母（与供给端抵消，参数等于没用）、占空比整数取整成 62.5%、单堆自动配几十吨电池兜住欠载（20 人时 42.9 t）
+- 单堆改为不配储能 → 质量只由堆功率定（20 人仍 3.83 t），堆不够就是全时段停电
+- 修 overrides 打不进 `reactor_availability`（0.85 与 1.0 结果相同）→ 40 kWe 从 8 人掉到 7 人，加测试锁住
+- `npm test` **24/24**；`docs/demo.md`、`docs/one-pager.md`、`README.en.md`、`docs/results-v0.4.md` 全部按新数字重写；v0.1–v0.3 历史文档加「不要引用」横幅

@@ -662,7 +662,7 @@ function buildScenario(raw, optsIn = {}) {
   // 反应堆先算：混合方案里光伏只需要补"堆覆盖不到的那部分负荷"，
   // 否则会买一块永远用不上的太阳阵（第 1 版就犯了这个错：hybrid 比 reactor 还重 0.5 t）。
   const reactorParams = get('reactor_availability');
-  const availability = reactorParams.typical;
+  const availability = typical('reactor_availability');   // 走 typical() 才会吃到 overrides
   const reactorKWe = opts.reactorKWe ?? typical('reactor_power');
   const reactorKW = reactorKWe * (availability == null ? 1 : availability);
   const uncoveredKW = opts.mode === 'solar+battery' ? loadKW : Math.max(0, loadKW - reactorKW);
@@ -675,7 +675,11 @@ function buildScenario(raw, optsIn = {}) {
   const areaM2 = solarPeakKWNeeded / (insolation * eff);
 
   // 储能只为"反应堆覆盖不到的负荷"配。
-  const reactorShare = opts.mode === 'solar+battery' ? 0 : Math.min(1, reactorKW / loadKW);
+  // 单堆方案不配储能：堆停即停电（可用率 0.95 已含计划停机），否则「堆不够大」会被
+  // 自动换成一块几十吨的电池兜住，质量反而随人数暴涨——那不是设计选择，是模型漏洞。
+  const reactorShare = opts.mode === 'solar+battery' ? 0
+    : opts.mode === 'reactor' ? 1
+    : Math.min(1, reactorKW / loadKW);
   const batteryHours = storageHours * (1 - reactorShare);
   const dod = typical('battery_dod');
   const batteryUsableKWh = loadKW * batteryHours;
@@ -731,7 +735,7 @@ function buildScenario(raw, optsIn = {}) {
     { what: `月尘导致的光伏出力损失（${months} 个月）`, value: +(dust * 100).toFixed(1), unit: '%', source: `沉积率 ${dustAccum} mg/cm²/年 × ${dustPerMg}/mg`, confidence: '中', type: '推算' },
     { what: '发射成本单价（到 LEO，不含着陆器）', value: typical('launch_cost'), unit: 'USD/kg', src: get('launch_cost'), ...cov('launch_cost') },
     { what: '光伏面积（由负荷反推）', value: Math.round(areaM2), unit: 'm²', source: '本模型推算', confidence: 'C', type: '推算' },
-    { what: '电池容量（由储能小时反推）', value: Math.round(batteryUsableKWh), unit: 'kWh', source: '本模型推算', confidence: 'C', type: '推算' },
+    { what: opts.mode === 'reactor' ? '电池容量（单堆方案不配储能）' : '电池容量（由储能小时反推）', value: Math.round(batteryUsableKWh), unit: 'kWh', source: '本模型推算', confidence: 'C', type: '推算' },
     { what: '反应堆功率', value: reactorKWe, unit: 'kWe', src: get('reactor_power'), ...cov('reactor_power') },
     { what: '反应堆可用率', value: params.reactor.derate, src: reactorParams, ...cov('reactor_availability') },
   ];
