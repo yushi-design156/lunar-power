@@ -1,0 +1,47 @@
+{
+ "group": "active",
+ "prefix": "STARLINK-",
+ "satellites": 200,
+ "stations": [
+  "beijing",
+  "kashi",
+  "sanya"
+ ],
+ "window_days": 7.0,
+ "mask_deg": 10.0,
+ "step_s": 20.0,
+ "passes": {
+  "beijing": 6065,
+  "kashi": 5907,
+  "sanya": 3516
+ },
+ "passes_total": 15488,
+ "passes_per_sat_per_day": {
+  "beijing": 4.33,
+  "kashi": 4.22,
+  "sanya": 2.51
+ },
+ "sat_minutes_visible": {
+  "beijing": 29524,
+  "kashi": 28775,
+  "sanya": 17374
+ },
+ "simultaneous_peak": {
+  "beijing": 13,
+  "kashi": 12,
+  "sanya": 8
+ },
+ "minutes_with_2plus_sats": {
+  "beijing": 7473,
+  "kashi": 7400,
+  "sanya": 5102
+ },
+ "coverage_pct": {
+  "beijing": 91.55,
+  "kashi": 91.4,
+  "sanya": 80.76
+ },
+ "median_dur_s": 280,
+ "max_el_deg": 89.38,
+ "csv": "out/passes_active.csv"
+}

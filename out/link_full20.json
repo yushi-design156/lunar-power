@@ -1,0 +1,86 @@
+{
+ "assumptions": {
+  "eirp_dbw": 32.71,
+  "gt_dbk": 6.19,
+  "freq_hz": 11500000000.0,
+  "channel_mhz": 250.0,
+  "eb_n0_req_db": 5.5,
+  "rolloff": 0.2,
+  "atm_rain_db": 1.89,
+  "sat_alt_km": 464.6,
+  "target_mbps": 100.0,
+  "source": "Amendola et al. 2022 (Table I/II), docs/refs/leo_user_terminal_review.pdf"
+ },
+ "elevation_table": [
+  {
+   "el_deg": 10,
+   "slant_km": 1606.7,
+   "fspl_db": 177.78,
+   "cn0_dbhz": 87.83,
+   "max_mbps": 142.5
+  },
+  {
+   "el_deg": 15,
+   "slant_km": 1326.9,
+   "fspl_db": 176.12,
+   "cn0_dbhz": 89.49,
+   "max_mbps": 208.9
+  },
+  {
+   "el_deg": 20,
+   "slant_km": 1120.1,
+   "fspl_db": 174.65,
+   "cn0_dbhz": 90.96,
+   "max_mbps": 293.2
+  },
+  {
+   "el_deg": 25,
+   "slant_km": 966.2,
+   "fspl_db": 173.36,
+   "cn0_dbhz": 92.25,
+   "max_mbps": 394.0
+  },
+  {
+   "el_deg": 30,
+   "slant_km": 849.8,
+   "fspl_db": 172.25,
+   "cn0_dbhz": 93.36,
+   "max_mbps": 468.8
+  },
+  {
+   "el_deg": 40,
+   "slant_km": 690.9,
+   "fspl_db": 170.45,
+   "cn0_dbhz": 95.16,
+   "max_mbps": 468.8
+  },
+  {
+   "el_deg": 60,
+   "slant_km": 530.6,
+   "fspl_db": 168.16,
+   "cn0_dbhz": 97.45,
+   "max_mbps": 468.8
+  },
+  {
+   "el_deg": 90,
+   "slant_km": 464.6,
+   "fspl_db": 167.0,
+   "cn0_dbhz": 98.61,
+   "max_mbps": 468.8
+  }
+ ],
+ "elevation_needed_deg": 5.8,
+ "paper_fspl_at_40_db": 168.47,
+ "recomputed_fspl_at_40_db": 170.45,
+ "usable_passes": {
+  "beijing": 357717,
+  "kashi": 348861,
+  "sanya": 224305
+ },
+ "unusable_passes": {},
+ "usable_minutes_per_day": {
+  "beijing": 280838,
+  "kashi": 276955,
+  "sanya": 172892
+ }
+}

@@ -1,8 +1,7 @@
-node_modules/
-.DS_Store
-*.log
-.deps/
-out/passes_*.json
-
 # debug
+*.log
+.DS_Store
+.deps/
 _debug*.mjs
+node_modules/
+out/passes_*.csv

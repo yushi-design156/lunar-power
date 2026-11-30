@@ -1,0 +1,64 @@
+{
+ "group": "starlink",
+ "prefix": null,
+ "satellites": 10577,
+ "stations": [
+  "beijing",
+  "kashi",
+  "sanya"
+ ],
+ "window_days": 7.0,
+ "mask_deg": 10.0,
+ "step_s": 20.0,
+ "passes": {
+  "beijing": 357717,
+  "kashi": 348861,
+  "sanya": 224305
+ },
+ "passes_total": 930883,
+ "passes_per_sat_per_day": {
+  "beijing": 4.83,
+  "kashi": 4.71,
+  "sanya": 3.03
+ },
+ "sat_minutes_visible": {
+  "beijing": 2102497,
+  "kashi": 2065050,
+  "sanya": 1290291
+ },
+ "simultaneous_peak": {
+  "beijing": 267,
+  "kashi": 263,
+  "sanya": 176
+ },
+ "minutes_with_2plus_sats": {
+  "beijing": 10080,
+  "kashi": 10080,
+  "sanya": 10080
+ },
+ "coverage_pct": {
+  "beijing": 100.0,
+  "kashi": 100.0,
+  "sanya": 100.0
+ },
+ "single_antenna": {
+  "covered_minutes": {
+   "beijing": 10080,
+   "kashi": 10080,
+   "sanya": 10080
+  },
+  "lost_sat_minutes": {
+   "beijing": 2092416,
+   "kashi": 2054969,
+   "sanya": 1280211
+  },
+  "lost_pct": {
+   "beijing": 99.5,
+   "kashi": 99.5,
+   "sanya": 99.2
+  }
+ },
+ "median_dur_s": 360,
+ "max_el_deg": 89.97,
+ "csv": "out/passes_starlink.csv"
+}

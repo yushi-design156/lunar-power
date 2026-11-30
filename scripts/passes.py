@@ -33,23 +33,45 @@ OUT.mkdir(exist_ok=True)
 PROXY = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY") or "http://127.0.0.1:7897"
 
 
+def _has_tle(txt):
+    return any(l.startswith("1 ") for l in txt.replace("\r\n", "\n").split("\n"))
+
+
 def fetch_tle(group, limit):
-    """先读 data/tle/<group>.tle 缓存；没有才联网。CelesTrak 2 小时内重复下载同一文件会返回 403 提示。"""
+    """读 data/tle/<group>.tle 缓存；缓存不是 TLE 就重下。CelesTrak 2 小时内重复下载会 403（限流，不是故障）：
+    先试 gp.php?GROUP=，再试 supplemental/sup-gp.php?FILE=。"""
     cache = ROOT / "data" / "tle" / f"{group}.tle"
+    txt = None
     if cache.exists() and cache.stat().st_size > 5000:
         txt = cache.read_text(encoding="utf-8", errors="replace")
-        print(f"TLE  用缓存 {cache.relative_to(ROOT)}（{cache.stat().st_size/1e6:.2f} MB）")
-    else:
-        url = f"https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?FILE={group}&FORMAT=tle"
+        if _has_tle(txt):
+            print(f"TLE  用缓存 {cache.relative_to(ROOT)}（{cache.stat().st_size/1e6:.2f} MB）")
+        else:
+            print(f"TLE  缓存不是 TLE 格式（{cache.stat().st_size/1e6:.2f} MB），重下")
+            txt = None
+    if txt is None:
+        urls = [
+            f"https://celestrak.org/NORAD/elements/gp.php?GROUP={group}&FORMAT=tle",
+            f"https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?FILE={group}&FORMAT=tle",
+        ]
         op = urllib.request.build_opener(urllib.request.ProxyHandler({"https": PROXY, "http": PROXY}))
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (passes.py; contact: local)"})
-        with op.open(req, timeout=60) as r:
-            txt = r.read().decode("utf-8", "replace")
-        if not any(line.startswith("1 ") for line in txt.replace("\r\n", "\n").split("\n")):
-            raise SystemExit(f"TLE 下载失败（内容不是 TLE）：{txt[:120]!r}")
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(txt, encoding="utf-8")
-        print(f"TLE  下载并缓存 {cache.relative_to(ROOT)}")
+        for url in urls:
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (passes.py)"})
+                with op.open(req, timeout=120) as r:
+                    cand = r.read().decode("utf-8", "replace")
+            except urllib.error.HTTPError as e:
+                print(f"TLE  {url} → HTTP {e.code}")
+                continue
+            if _has_tle(cand):
+                txt = cand
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                cache.write_text(txt, encoding="utf-8")
+                print(f"TLE  下载并缓存 {cache.relative_to(ROOT)}（{cache.stat().st_size/1e6:.2f} MB）")
+                break
+            print(f"TLE  {url} → 返回的不是 TLE：{cand[:80]!r}")
+        if txt is None:
+            raise SystemExit("TLE 拿不到：缓存无效且两个端点都被限流。等 2 小时后重试，或手动 curl 到 data/tle/。")
     lines = [l.strip() for l in txt.replace("\r\n", "\n").split("\n") if l.strip()]
     sats, i = [], 0
     while i + 2 < len(lines) and len(sats) < limit:
@@ -138,6 +160,11 @@ def main():
         "simultaneous_peak": peak,
         "minutes_with_2plus_sats": {k: round(multi[k] * STEP_S / 60) for k in multi},
         "coverage_pct": {k: round(100 * (singles[k] + multi[k]) / n, 2) for k in singles},
+        "single_antenna": {
+            "covered_minutes": {k: round((singles[k] + multi[k]) * STEP_S / 60) for k in singles},
+            "lost_sat_minutes": {k: round((visible_count[k].sum() - (singles[k] + multi[k])) * STEP_S / 60) for k in singles},
+            "lost_pct": {k: round(100 * float((visible_count[k].sum() - (singles[k] + multi[k])) / max(1, visible_count[k].sum())), 1) for k in singles},
+        },
         "median_dur_s": sorted(r["dur_s"] for r in rows)[len(rows) // 2] if rows else None,
         "max_el_deg": max((r["max_el_deg"] for r in rows), default=None),
         "csv": str(out.relative_to(ROOT)),
