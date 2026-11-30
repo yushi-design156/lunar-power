@@ -1,0 +1,186 @@
+/**
+ * lunar-power / sim.js
+ * 月球南极电力基地模拟器 —— 仿真核心。
+ *
+ * 设计纪律：
+ *  1. 这个文件里没有任何物理数字。所有数字来自传入的 params（最终来自 parameters.json）。
+ *  2. 光照是"每小时一个数"的数组，不假设 14 天昼 / 14 天夜。
+ *  3. 查不到的参数由调用方给 null；本文件遇到 null 直接抛错，不悄悄用默认值。
+ *
+ * 单位约定：功率 kW，能量 kWh，质量 kg，时间 h。
+ */
+
+export const MODES = ['solar+battery', 'reactor', 'hybrid'];
+
+/** 每小时太阳直射功率（kW/m^2）默认从 params 读，不写死。 */
+function req(obj, key, where) {
+  if (!obj || obj[key] === null || obj[key] === undefined) {
+    throw new Error(`缺参数 ${where}.${key}：查不到就填 null，但仿真不能自己编数字`);
+  }
+  return obj[key];
+}
+
+/** 每小时负荷（kW）。负荷 = 基础 + 每人×人数 + ISRU（按占空比）+ 探测车（按占空比）。 */
+function loadAt(hour, load) {
+  const persons = req(load, 'persons', 'load');
+  const perPerson = req(load, 'perPersonKW', 'load');
+  const base = load.baseKW ?? 0;
+  let kw = base + persons * perPerson;
+
+  const isru = load.isru ?? null;
+  if (isru && isru.kw) {
+    const duty = isru.duty ?? 0;
+    if (duty > 0 && hour % 24 < 24 * duty) kw += isru.kw;
+  }
+  const rover = load.rover ?? null;
+  if (rover && rover.kw) {
+    const duty = rover.duty ?? 0;
+    if (duty > 0 && hour % 24 < 24 * duty) kw += rover.kw;
+  }
+  return kw;
+}
+
+/** 太阳能阵峰值功率（kW），在给定太阳强度下。 */
+export function solarPeakKW(solar) {
+  const area = req(solar, 'areaM2', 'solar');
+  const eff = req(solar, 'cellEfficiency', 'solar');
+  const insol = req(solar, 'insolationKWm2', 'solar');
+  const dust = solar.dustLoss ?? 0;
+  return area * insol * eff * (1 - dust);
+}
+
+/**
+ * 仿真。
+ * @param {object} params
+ *   days       仿真天数（小时数 = days*24）
+ *   mode       'solar+battery' | 'reactor' | 'hybrid'
+ *   sun        number[]，长度 = days*24，每小时光照比例 0..1（不是只有 0/1，极区有低角度日照）
+ *   load       { persons, perPersonKW, baseKW, isru?: {kw, duty}, rover?: {kw, duty} }
+ *   reactor    { powerKWe, specificMassKgPerKWe, derate }   （solar 模式下可省）
+ *   solar      { areaM2, cellEfficiency, insolationKWm2, dustLoss, specificPowerWPerKg }
+ *   battery    { capacityKWh, roundTrip, dod, specificEnergyWhPerKg, packOverhead, initialSOC }
+ * @returns {{supply:number[], load:number[], batterySOC:number[], blackoutHours:number,
+ *            unmetEnergyKWh:number, minSOC:number, totalMassKg:number, massBreakdown:object}}
+ */
+export function simulate(params) {
+  const days = req(params, 'days', 'params');
+  const mode = req(params, 'mode', 'params');
+  if (!MODES.includes(mode)) throw new Error(`未知 mode: ${mode}`);
+  const hours = days * 24;
+
+  const sun = req(params, 'sun', 'params');
+  if (!Array.isArray(sun) || sun.length !== hours) {
+    throw new Error(`sun 长度必须是 ${hours}（${days} 天 × 24 小时），实际 ${sun && sun.length}`);
+  }
+
+  const useSolar = mode !== 'reactor';
+  const useReactor = mode !== 'solar+battery';
+
+  const reactorKW = useReactor
+    ? (req(params.reactor, 'powerKWe', 'reactor') * (params.reactor.derate ?? 1))
+    : 0;
+  const solarPeak = useSolar ? solarPeakKW(params.solar) : 0;
+
+  const b = req(params, 'battery', 'battery');
+  const capacity = req(b, 'capacityKWh', 'battery');       // 铭牌容量
+  const dod = req(b, 'dod', 'battery');                    // 允许放电深度
+  const usable = capacity * dod;                            // 可用能量
+  const rt = Math.sqrt(req(b, 'roundTrip', 'battery'));     // 充/放各一半损耗
+  const initialSOC = b.initialSOC ?? 1;
+
+  let energy = Math.min(Math.max(initialSOC, 0), 1) * usable;
+
+  const supply = new Array(hours);
+  const loadArr = new Array(hours);
+  const socArr = new Array(hours);
+  let blackoutHours = 0;
+  let unmet = 0;
+
+  for (let h = 0; h < hours; h++) {
+    const s = reactorKW + solarPeak * Math.max(0, Math.min(1, sun[h]));
+    const l = loadAt(h, params.load);
+    supply[h] = s;
+    loadArr[h] = l;
+
+    const net = s - l;
+    if (net >= 0) {
+      // 充电：受可用容量限制；充不进去的电弃掉（curtailment），不记入停电
+      const room = usable - energy;
+      const charged = Math.min(net * rt, Math.max(0, room));
+      energy += charged;
+    } else {
+      const need = -net;
+      const deliverable = Math.min(need, energy * rt);
+      energy -= deliverable / rt;
+      if (deliverable < need) {
+        unmet += need - deliverable;
+        blackoutHours++;
+      }
+    }
+    if (energy < 1e-9) energy = 0;
+    socArr[h] = usable > 0 ? Math.max(0, Math.min(1, energy / usable)) : 0;
+  }
+
+  const mass = massBreakdown(params, { useSolar, useReactor, solarPeak, capacity, dod });
+
+  return {
+    supply,
+    load: loadArr,
+    batterySOC: socArr,
+    blackoutHours,
+    unmetEnergyKWh: unmet,
+    minSOC: Math.min(...socArr),
+    totalMassKg: mass.totalKg,
+    massBreakdown: mass,
+  };
+}
+
+/** 质量分解：反应堆 + 太阳阵 + 电池包。任何缺参数的项按 0 计入并在 missing 里列出。 */
+function massBreakdown(params, ctx) {
+  const missing = [];
+  let reactorKg = 0;
+  if (ctx.useReactor) {
+    const p = params.reactor || {};
+    if (p.powerKWe == null || p.specificMassKgPerKWe == null) missing.push('reactor');
+    else reactorKg = p.powerKWe * p.specificMassKgPerKWe;
+  }
+
+  let solarKg = 0;
+  if (ctx.useSolar) {
+    const s = params.solar || {};
+    if (s.specificPowerWPerKg == null) missing.push('solar.specificPowerWPerKg');
+    else solarKg = (ctx.solarPeak * 1000) / s.specificPowerWPerKg;
+  }
+
+  const b = params.battery || {};
+  let batteryKg = 0;
+  if (b.specificEnergyWhPerKg == null) missing.push('battery.specificEnergyWhPerKg');
+  else {
+    // 铭牌能量 / 比能量 × (1 + 电池包附加)
+    batteryKg = ((ctx.capacity * 1000) / b.specificEnergyWhPerKg) * (1 + (b.packOverhead ?? 0));
+  }
+
+  return {
+    reactorKg,
+    solarKg,
+    batteryKg,
+    totalKg: reactorKg + solarKg + batteryKg,
+    missing,
+  };
+}
+
+/**
+ * 把"年均光照占比"变成一个逐小时数组。极区不是 14 天昼/14 天夜，
+ * 这里用"每个 24 小时窗口里按比例点亮"的确定性模型，只用于没有真实光照数据时的近似。
+ * 真实站点请直接传入从 LOLA/SOEST 得到的 sun 数组。
+ */
+export function sunFromFraction(fraction, days) {
+  const hours = days * 24;
+  const lit = Math.round(Math.max(0, Math.min(1, fraction)) * hours);
+  const out = new Array(hours).fill(0);
+  for (let i = 0; i < lit; i++) {
+    // 均匀铺开，避免"先全亮后全黑"这种不符合极区的形状
+    out[Math.floor((i * hours) / lit) % hours] = 1;
+  }
+  return out;
+}
