@@ -46,3 +46,17 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 **没做成**
 - 散热器、月尘年沉积、发射成本仍未进模型。
 - 3D 场景未做；发布物料（英文 README、一页说明）未做。
+
+## 第 1 天（续）— v1 发布包
+
+- README.md 重写：删掉不存在的「3D 可视化 / Power Atlas 集成 / public/index.html」三条假声明，改成实际能力 + 实际缺口。
+- 新增 README.en.md（英文版）、docs/one-pager.md（回答/不回答/最不确定 5 参数/来源/反驳）、docs/demo.md（30 秒演示脚本，输出为真实粘贴）。
+- 新增 scripts/uncertainty.js：把「哪个参数最不确定」变成可比较的数。实测：crew 1.5→12 人、4.0→4 人；堆比质量 26→0.52 t、95→1.9 t；储能/电池/可用率在纯堆方案里不影响结果（模型边界，非疏漏）。
+- docs/shot.png：界面实测截图（0 h 停电 / 80
+## 第 1 天（续）— v1 发布包
+
+- README.md 重写：删掉不存在的「3D 可视化 / Power Atlas 集成 / public/index.html」三条假声明，改成实际能力 + 实际缺口。
+- 新增 README.en.md、docs/one-pager.md（回答/不回答/最不确定 5 参数/来源/反驳）、docs/demo.md（30 秒演示，输出真实粘贴）。
+- 新增 scripts/uncertainty.js：实测 crew 1.5→12 人、4.0→4 人；堆比质量 26→0.52 t、95→1.9 t；储能/电池/可用率在纯堆方案里不影响结果（模型边界，非疏漏）。
+- docs/shot.png：界面实测截图（0 h 停电 / 80% SOC / 3.42 t）。
+- 测试 11/11，build 48.3 KB。
