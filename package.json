@@ -7,5 +7,11 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "params": "python3 scripts/make_parameters.py"
-  }
+  },
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "keywords": []
 }

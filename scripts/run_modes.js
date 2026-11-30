@@ -1,5 +1,6 @@
 /** 三种供电方式 × 三个站点，打印停电小时数与总质量。数字全部来自 parameters.json。 */
-import { loadParameters, SITES } from '../src/scenario.js';
+import { SITES } from '../src/scenario.js';
+import { loadParameters } from '../src/io.js';
 import { simulate } from '../src/sim.js';
 
 const modes = ['solar+battery', 'reactor', 'hybrid'];

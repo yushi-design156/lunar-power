@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>月球南极电力基地模拟器 v0.1 · Lunar South Pole Power Simulator</title>
+<style>
+  :root{
+    --bg:#08090c; --panel:#0f1116; --panel2:#14171e; --line:#232732;
+    --ink:#e8ecf4; --dim:#8b93a7; --faint:#5a6274;
+    --ok:#6ee7a8; --warn:#ffb454; --bad:#ff6b6b; --acc:#5ad1ff; --vio:#a78bfa;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55}
+  body{background-image:radial-gradient(1200px 600px at 80% -10%,#141c2b 0%,transparent 60%),radial-gradient(900px 500px at 0% 100%,#141a16 0%,transparent 55%)}
+  .wrap{max-width:1240px;margin:0 auto;padding:28px 22px 60px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:1px solid var(--line);padding-bottom:16px}
+  h1{font-size:22px;margin:0;letter-spacing:.2px;font-weight:600}
+  h1 small{display:block;font-size:12px;color:var(--dim);font-weight:400;letter-spacing:1.2px;text-transform:uppercase;margin-top:6px}
+  .meta{font-family:var(--mono);font-size:11px;color:var(--faint);text-align:right;line-height:1.8}
+  .meta b{color:var(--dim);font-weight:500}
+  .grid{display:grid;grid-template-columns:302px 1fr;gap:18px;margin-top:20px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .panel h2{font-size:12px;margin:0;padding:13px 16px;border-bottom:1px solid var(--line);color:var(--dim);letter-spacing:1px;text-transform:uppercase;font-weight:600}
+  .panel .body{padding:14px 16px}
+  .ctl{margin-bottom:16px}
+  .ctl>label{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:7px}
+  .ctl>label b{font-family:var(--mono);color:var(--ink);font-weight:500}
+  .seg{display:flex;gap:4px;flex-wrap:wrap}
+  .seg button{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--dim);padding:7px 6px;border-radius:6px;font-size:12px;cursor:pointer;font-family:var(--sans);transition:.12s}
+  .seg button:hover{color:var(--ink);border-color:#333a49}
+  .seg button.on{background:#1b2733;border-color:var(--acc);color:var(--acc)}
+  input[type=range]{width:100%;-webkit-appearance:none;height:3px;background:var(--line);border-radius:3px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--acc);border:none;cursor:pointer;box-shadow:0 0 0 3px #5ad1ff22}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+  .kpi .k{font-size:11px;color:var(--dim);letter-spacing:.6px}
+  .kpi .v{font-family:var(--mono);font-size:24px;margin-top:4px;line-height:1.2}
+  .kpi .s{font-size:11px;color:var(--faint);margin-top:3px;font-family:var(--mono)}
+  .kpi.bad .v{color:var(--bad)} .kpi.warn .v{color:var(--warn)} .kpi.ok .v{color:var(--ok)}
+  .chartbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px 8px}
+  .chartbox .t{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:6px;letter-spacing:.5px}
+  .chartbox .t span:last-child{font-family:var(--mono);color:var(--faint)}
+  canvas{display:block;width:100%}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--faint);font-weight:500;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+  td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+  .tag{display:inline-block;font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--dim)}
+  .tag.A{color:var(--ok);border-color:#2c4d3d} .tag.B{color:var(--warn);border-color:#4d3f2c}
+  .tag.C{color:var(--bad);border-color:#4d2c2c} .tag.U{color:var(--faint)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .note{font-size:11px;color:var(--faint);line-height:1.7}
+  .note b{color:var(--dim);font-weight:500}
+  ul{margin:6px 0 0;padding-left:18px} li{margin:3px 0}
+  .foot{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .btn{background:#16202b;border:1px solid #2b3c4d;color:var(--acc);padding:8px 12px;border-radius:6px;font-size:12px;cursor:pointer;font-family:var(--mono)}
+  .btn:hover{background:#1b2836}
+  code{font-family:var(--mono);font-size:11px;background:#12151c;border:1px solid var(--line);padding:2px 5px;border-radius:4px;color:#b9c3d6}
+  .bar{height:8px;background:#171b23;border-radius:4px;overflow:hidden;display:flex;margin:8px 0 4px}
+  .bar i{display:block;height:100%}
+  .legend{display:flex;gap:12px;font-size:11px;color:var(--dim);font-family:var(--mono);flex-wrap:wrap}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.row2,.foot{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>月球南极电力基地模拟器
+      <small>Lunar South Pole Power Simulator · v0.1</small>
+    </h1>
+    <div class="meta">
+      <b>数据截止</b> {{ASOF}}<br>
+      <b>参数</b> {{COUNT}} 项（未知 {{UNKNOWN}} 项）<br>
+      <b>仿真</b> 逐小时 × {{DAYS}} 天 = {{HOURS}} h<br>
+      <b>范围</b> 只做电力
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- 左：控制 -->
+    <div>
+      <div class="panel">
+        <h2>场景 / Scenario</h2>
+        <div class="body">
+          <div class="ctl">
+            <label>供电方式 <b id="l-mode">hybrid</b></label>
+            <div class="seg" id="seg-mode">
+              <button data-v="solar+battery">光伏+电池</button>
+              <button data-v="reactor">核裂变堆</button>
+              <button data-v="hybrid" class="on">混合</button>
+            </div>
+          </div>
+          <div class="ctl">
+            <label>站点 <b id="l-site">Shackleton</b></label>
+            <div class="seg" id="seg-site">
+              <button data-v="shackleton" class="on">Shackleton</button>
+              <button data-v="linked">两址相连</button>
+              <button data-v="best">Site A1</button>
+            </div>
+          </div>
+          <div class="ctl">
+            <label>光伏配法 <b id="l-sizing">按平均出力</b></label>
+            <div class="seg" id="seg-sizing">
+              <button data-v="mean" class="on">按平均出力</button>
+              <button data-v="peak">按照亮时满负荷</button>
+            </div>
+          </div>
+          <div class="ctl">
+            <label>驻留人数 <b><span id="v-persons">4</span> 人</b></label>
+            <input type="range" id="r-persons" min="0" max="12" step="1" value="8">
+          </div>
+          <div class="ctl">
+            <label>反应堆功率 <b><span id="v-reactor">100</span> kWe</b></label>
+            <input type="range" id="r-reactor" min="20" max="100" step="10" value="20">
+          </div>
+          <div class="ctl">
+            <label>ISRU 取水负荷 <b><span id="v-isru">0</span> kW（占空比 0.5）</b></label>
+            <input type="range" id="r-isru" min="0" max="100" step="10" value="0">
+          </div>
+          <div class="note" style="margin-top:-4px">
+            默认 ISRU 取水功率在 <code>parameters.json</code> 里是「未知」，所以默认 0；
+            不是"不需要"，是"没有可靠数字"。
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:14px">
+        <h2>质量构成 / Mass</h2>
+        <div class="body">
+          <div class="legend" id="mass-legend"></div>
+          <div class="bar" id="mass-bar"></div>
+          <div class="note" id="mass-note"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：结果 -->
+    <div>
+      <div class="kpis">
+        <div class="kpi" id="k-blackout"><div class="k">停电小时</div><div class="v">—</div><div class="s">30 天内</div></div>
+        <div class="kpi" id="k-unmet"><div class="k">未供电能量</div><div class="v">—</div><div class="s">kWh</div></div>
+        <div class="kpi" id="k-soc"><div class="k">电池最低 SOC</div><div class="v">—</div><div class="s">可用容量归一</div></div>
+        <div class="kpi" id="k-mass"><div class="k">发射质量</div><div class="v">—</div><div class="s">t / 着陆器 15 t</div></div>
+      </div>
+
+      <div class="chartbox">
+        <div class="t"><span>供给 vs 负荷（每小时，红 = 停电）</span><span id="c1-note"></span></div>
+        <canvas id="c1" height="200"></canvas>
+      </div>
+
+      <div class="chartbox" style="margin-top:12px">
+        <div class="t"><span>电池 SOC</span><span id="c2-note"></span></div>
+        <canvas id="c2" height="110"></canvas>
+      </div>
+
+      <div class="chartbox" style="margin-top:12px">
+        <div class="t"><span>人数扫描：这套电源最多养几个人（电池不随人数放大）</span><span id="c3-note"></span></div>
+        <canvas id="c3" height="150"></canvas>
+      </div>
+
+      <div class="panel" style="margin-top:14px">
+        <h2>同一批参数下的三种方案 / Three modes</h2>
+        <div class="body" style="padding:6px 10px 10px">
+          <table id="t-modes">
+            <thead><tr><th>方案</th><th class="n">停电 h</th><th class="n">未供电 kWh</th><th class="n">最低 SOC</th><th class="n">总质量 t</th><th class="n">占着陆器</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 假设面板 -->
+  <div class="panel" style="margin-top:16px">
+    <h2>这次计算用到的假设（每一个都能追到来源）</h2>
+    <div class="body" style="padding:6px 10px 12px">
+      <table id="t-assume">
+        <thead><tr><th>假设</th><th class="n">值</th><th>单位</th><th>来源</th><th>可信度</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="note" style="margin-top:10px">
+        A = 本次打开原文抽到数字 ｜ B = 二手或旧技术 ｜ C = 假设或本模型推算。
+        任何 C 级数字都不能当结论用，只能当"这个方向值得算"。
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="panel">
+      <h2>本来要 5 个最不确定的参数</h2>
+      <div class="body">
+        <table id="t-top"><thead><tr><th>参数</th><th class="n">值</th><th>可信度</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>10 个「未知」参数（模型里当 0 / 不参与）</h2>
+      <div class="body">
+        <div class="note" id="unknowns"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="btn-json">导出本场景 JSON</button>
+          <button class="btn" id="btn-cmd">复制复核命令</button>
+        </div>
+        <div class="note" id="cmdout" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h2>模型边界：什么会被推翻</h2>
+    <div class="body note">
+      <b>这个模型不算的：</b>散热器质量（100 kWe 堆要排约 300 kW 热，可能再加数吨）、月夜低温对电池容量的影响、发射成本、反应堆寿命与降额、月尘年沉积速率、通信与探测车负荷、医疗/食物/居住。<br>
+      <b>最可能被推翻的两条：</b>① 每人 2.5 kWe 是从 1993 年 4 人舱 10 kWe 反推的（C 级），换成 BVAD 的表可能整体翻倍；② 光伏面积按"平均出力=负荷"配还是按"照亮时满负荷"配，同址能差几百小时停电——这不是模型误差，是设计选择，界面上可以自己切。
+      <br><b>谁该看这个：</b>要判断"月球基地该买 20 kWe 还是 100 kWe 堆、要不要为光伏多付几吨质量"的人。
+    </div>
+  </div>
+</div>
+
+<script>
+const PARAMETERS = {{PARAMS_JSON}};
+{{SIM_JS}}
+{{SCENARIO_JS}}
+
+const S = { mode:'hybrid', site:'shackleton', sizing:'mean', persons:8, reactorKWe:20, isruKW:0, days:{{DAYS}} };
+const $ = (id)=>document.getElementById(id);
+const fmt = (v,d=1)=> (v==null||Number.isNaN(v))?'—':Number(v).toFixed(d);
+
+function calc(st){
+  const sc = buildScenario(PARAMETERS, {...st});
+  const r = simulate(sc.params);
+  return {sc, r};
+}
+
+function pick(){ return {mode:S.mode, site:S.site, sizing:S.sizing, persons:S.persons, reactorKWe:S.reactorKWe, isruKW:S.isruKW, days:S.days}; }
+
+function render(){
+  const {sc, r} = calc(pick());
+  const tons = r.totalMassKg/1000;
+  const lander = PARAMETERS.params.find(p=>p.id==='lander_payload').typical/1000;
+
+  // KPI
+  $('k-blackout').className = 'kpi ' + (r.blackoutHours===0?'ok':(r.blackoutHours<24?'warn':'bad'));
+  $('k-blackout').children[1].textContent = r.blackoutHours;
+  $('k-unmet').className = 'kpi ' + (r.unmetEnergyKWh===0?'ok':'warn');
+  $('k-unmet').children[1].textContent = fmt(r.unmetEnergyKWh,0);
+  const hasBat = sc.params.battery.capacityKWh > 0.5;
+  $('k-soc').className = 'kpi ' + (!hasBat?'ok':(r.minSOC>0.2?'ok':'bad'));
+  $('k-soc').children[1].textContent = hasBat ? fmt(r.minSOC*100,0)+'%' : '未配电池';
+  $('k-soc').children[2].textContent = hasBat ? '可用容量归一' : '堆直接带负荷';
+  $('k-mass').className = 'kpi ' + (tons<=lander?'ok':'bad');
+  $('k-mass').children[1].textContent = fmt(tons,2);
+  $('k-mass').children[2].textContent = 't / 着陆器 ' + fmt(lander,0) + ' t（' + fmt(tons/lander*100,0) + '%）';
+
+  // 质量条
+  const mb = r.massBreakdown;
+  const parts = [['反应堆', mb.reactorKg, 'var(--warn)'], ['光伏', mb.solarKg, 'var(--acc)'], ['电池', mb.batteryKg, 'var(--vio)']];
+  $('mass-legend').innerHTML = parts.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} ${fmt(v/1000,2)} t</span>`).join('');
+  $('mass-bar').innerHTML = parts.map(([n,v,c])=>`<i style="background:${c};width:${(v/r.totalMassKg*100)||0}%"></i>`).join('');
+  $('mass-note').textContent = mb.missing.length ? ('缺参数未计入：'+mb.missing.join(', ')) : '三项都已计入；散热器不在模型里。';
+
+  drawSupply(r);
+  drawSOC(r);
+  drawSweep(sc, r);
+
+  // 三方案
+  const rows = ['solar+battery','reactor','hybrid'].map(m=>{
+    const x = calc({...pick(), mode:m});
+    return [m, x.r.blackoutHours, fmt(x.r.unmetEnergyKWh,0), fmt(x.r.minSOC*100,0)+'%', fmt(x.r.totalMassKg/1000,2), fmt(x.r.totalMassKg/1000/lander*100,0)+'%'];
+  });
+  $('t-modes').querySelector('tbody').innerHTML = rows.map(r0=>`<tr style="${r0[0]===S.mode?'background:#131c26':''}"><td>${r0[0]}</td>`+r0.slice(1).map(v=>`<td class="n">${v}</td>`).join('')+'</tr>').join('');
+
+  // 假设表
+  $('t-assume').querySelector('tbody').innerHTML = sc.assumptions.map(a=>{
+    const cls = a.confidence==='A'?'A':a.confidence==='B'?'B':a.confidence==='C'?'C':'U';
+    return `<tr><td>${a.what}</td><td class="n">${typeof a.value==='number'?fmt(a.value, a.value<1?3:1):a.value}</td><td>${a.unit||''}</td><td class="note" style="max-width:520px;word-break:break-all">${a.source||'—'}</td><td><span class="tag ${cls}">${a.confidence||'—'}</span> <span class="note">${a.type||''}</span></td></tr>`;
+  }).join('');
+
+  // TOP5
+  $('t-top').querySelector('tbody').innerHTML = sc.top.map(p=>{
+    const cls = p.confidence==='A'?'A':p.confidence==='B'?'B':p.confidence==='C'?'C':'U';
+    return `<tr><td>${p.name}</td><td class="n">${p.typical==null?'未知':fmt(p.typical,1)+' '+(p.unit||'')}</td><td><span class="tag ${cls}">${p.confidence||'—'}</span></td></tr>`;
+  }).join('');
+
+  $('unknowns').textContent = sc.unknowns.join('、');
+
+  // 图注
+  $('c1-note').textContent = `峰值负荷 ${fmt(Math.max(...r.load),1)} kW ｜ 峰值供给 ${fmt(Math.max(...r.supply),1)} kW`;
+  $('c2-note').textContent = `容量 ${fmt(sc.params.battery.capacityKWh,0)} kWh ｜ 最低 ${fmt(r.minSOC*100,0)}%`;
+}
+
+function fit(cv){
+  const dpr = window.devicePixelRatio||1;
+  const w = cv.clientWidth, h = cv.getAttribute('height')*1;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  return {ctx,w,h};
+}
+
+function axes(ctx,w,h,pad,ymax,labels){
+  ctx.strokeStyle='#1d222c'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y = pad.t + (h-pad.t-pad.b)*i/4;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
+    ctx.fillStyle='#5a6274'; ctx.font='10px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText((ymax*(1-i/4)).toFixed(ymax<3?1:0), pad.l-6, y+3);
+  }
+  if(labels){
+    ctx.textAlign='center';
+    labels.forEach(([x,t])=>{ ctx.fillText(t, x, h-pad.b+13); });
+  }
+}
+
+function drawSupply(r){
+  const cv=$('c1'); const {ctx,w,h}=fit(cv);
+  const pad={l:38,r:8,t:8,b:20};
+  const n=r.supply.length, ymax=Math.max(1,...r.supply,...r.load)*1.12;
+  axes(ctx,w,h,pad,ymax);
+  const X=i=>pad.l+(w-pad.l-pad.r)*i/(n-1);
+  const Y=v=>h-pad.b-(h-pad.t-pad.b)*(v/ymax);
+  // 停电区域
+  ctx.fillStyle='rgba(255,107,107,.14)';
+  for(let i=0;i<n;i++) if(r.supply[i]<r.load[i]) ctx.fillRect(X(i),pad.t,Math.max(1,(w-pad.l-pad.r)/n),h-pad.t-pad.b);
+  // 供给
+  ctx.strokeStyle='#5ad1ff'; ctx.lineWidth=1.2; ctx.beginPath();
+  for(let i=0;i<n;i++){ const x=X(i),y=Y(r.supply[i]); i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke();
+  // 负荷
+  ctx.strokeStyle='#ffb454'; ctx.lineWidth=1.2; ctx.beginPath();
+  for(let i=0;i<n;i++){ const x=X(i),y=Y(r.load[i]); i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke();
+  ctx.font='10px ui-monospace,monospace'; ctx.textAlign='left';
+  ctx.fillStyle='#5ad1ff'; ctx.fillText('供给', pad.l+4, pad.t+10);
+  ctx.fillStyle='#ffb454'; ctx.fillText('负荷', pad.l+40, pad.t+10);
+  const labels=[]; for(let d=0;d<=r.supply.length/24;d+=5) labels.push([X(d*24), 'D'+d]);
+  ctx.fillStyle='#5a6274'; ctx.textAlign='center';
+  labels.forEach(([x,t])=>ctx.fillText(t,x,h-pad.b+13));
+}
+
+function drawSOC(r){
+  const cv=$('c2'); const {ctx,w,h}=fit(cv);
+  const pad={l:38,r:8,t:8,b:16};
+  const n=r.batterySOC.length;
+  axes(ctx,w,h,pad,1);
+  const X=i=>pad.l+(w-pad.l-pad.r)*i/(n-1);
+  const Y=v=>h-pad.b-(h-pad.t-pad.b)*v;
+  ctx.beginPath(); ctx.moveTo(X(0),Y(r.batterySOC[0]));
+  for(let i=1;i<n;i++) ctx.lineTo(X(i),Y(r.batterySOC[i]));
+  ctx.lineTo(X(n-1),h-pad.b); ctx.lineTo(X(0),h-pad.b); ctx.closePath();
+  ctx.fillStyle='rgba(167,139,250,.14)'; ctx.fill();
+  ctx.strokeStyle='#a78bfa'; ctx.lineWidth=1.2; ctx.beginPath();
+  ctx.moveTo(X(0),Y(r.batterySOC[0]));
+  for(let i=1;i<n;i++) ctx.lineTo(X(i),Y(r.batterySOC[i]));
+  ctx.stroke();
+  // 20% 线
+  ctx.strokeStyle='#ff6b6b'; ctx.setLineDash([3,3]); ctx.beginPath();
+  ctx.moveTo(pad.l,Y(0.2)); ctx.lineTo(w-pad.r,Y(0.2)); ctx.stroke(); ctx.setLineDash([]);
+}
+
+function drawSweep(sc, r){
+  const cv=$('c3'); const {ctx,w,h}=fit(cv);
+  const pad={l:38,r:8,t:10,b:20};
+  const rows = sweepCrew(sc.params, 0, 12);
+  const ymax = Math.max(24, ...rows.map(x=>x.blackoutHours));
+  axes(ctx,w,h,pad,ymax);
+  const X=i=>pad.l+(w-pad.l-pad.r)*i/12;
+  const Y=v=>h-pad.b-(h-pad.t-pad.b)*(v/ymax);
+  // 柱
+  const bw = (w-pad.l-pad.r)/13*0.62;
+  rows.forEach((x,i)=>{
+    const y0=Y(0), y1=Y(x.blackoutHours);
+    ctx.fillStyle = x.persons===S.persons ? '#5ad1ff' : (x.blackoutHours>0?'#ff6b6b':'#2f6b52');
+    ctx.globalAlpha = x.persons===S.persons?1:.75;
+    ctx.fillRect(X(i)-bw/2, y1, bw, Math.max(1,y0-y1));
+    ctx.globalAlpha=1;
+    ctx.fillStyle='#5a6274'; ctx.font='10px ui-monospace,monospace'; ctx.textAlign='center';
+    if(i%2===0) ctx.fillText(x.persons, X(i), h-pad.b+13);
+  });
+  // 最多几人 0 停电
+  const okRows = rows.filter(x=>x.blackoutHours===0);
+  const max0 = okRows.length?Math.max(...okRows.map(x=>x.persons)):null;
+  const capped = max0!=null && max0>=12;
+  $('c3-note').textContent = max0==null ? '0 人也不行' : (capped ? `≥12 人（扫描上限）｜ 当前 ${S.persons} 人` : `零停电上限 ${max0} 人 ｜ 当前 ${S.persons} 人`);
+  ctx.strokeStyle='#6ee7a8'; ctx.setLineDash([4,4]); ctx.beginPath();
+  ctx.moveTo(pad.l,Y(0)); ctx.lineTo(w-pad.r,Y(0)); ctx.stroke(); ctx.setLineDash([]);
+}
+
+// 控件绑定
+function bindSeg(id, key, labelId, labelMap){
+  const el=$(id);
+  el.addEventListener('click', e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    [...el.children].forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    S[key]=b.dataset.v;
+    $(labelId).textContent = labelMap[b.dataset.v];
+    render();
+  });
+}
+bindSeg('seg-mode','mode','l-mode',{ 'solar+battery':'solar+battery','reactor':'reactor','hybrid':'hybrid' });
+bindSeg('seg-site','site','l-site',{ shackleton:'Shackleton', linked:'两址相连', best:'Site A1' });
+bindSeg('seg-sizing','sizing','l-sizing',{ mean:'按平均出力', peak:'按照亮时满负荷' });
+
+function bindRange(id, key, out, suffix=''){
+  $(id).addEventListener('input', e=>{
+    S[key]=Number(e.target.value);
+    $(out).textContent = S[key];
+    render();
+  });
+}
+bindRange('r-persons','persons','v-persons');
+bindRange('r-reactor','reactorKWe','v-reactor');
+bindRange('r-isru','isruKW','v-isru');
+
+$('btn-json').addEventListener('click', ()=>{
+  const {sc,r}=calc(pick());
+  const out={ generated_at:new Date().toISOString(), inputs:pick(), params:sc.params,
+    result:{blackoutHours:r.blackoutHours,unmetEnergyKWh:r.unmetEnergyKWh,minSOC:r.minSOC,totalMassKg:r.totalMassKg,massBreakdown:r.massBreakdown},
+    assumptions:sc.assumptions.map(a=>({what:a.what,value:a.value,source:a.source,confidence:a.confidence})) };
+  const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='lunar-power-scenario.json'; a.click(); URL.revokeObjectURL(a.href);
+});
+
+$('btn-cmd').addEventListener('click', ()=>{
+  const cmd=`node -e "import('./src/scenario.js').then(async m=>{const s=m.loadParameters(undefined,{mode:'${S.mode}',site:'${S.site}',sizing:'${S.sizing}',persons:${S.persons},reactorKWe:${S.reactorKWe},isruKW:${S.isruKW}});const r=(await import("./src/sim.js")).simulate(s.params);console.log(r.blackoutHours,r.unmetEnergyKWh,r.minSOC,(r.totalMassKg/1000).toFixed(2))})"`;
+  navigator.clipboard?.writeText(cmd);
+  $('cmdout').innerHTML='已复制（在本项目目录下运行）：<br><code>'+cmd.replace(/</g,'&lt;')+'</code>';
+});
+
+render();
+window.addEventListener('resize', ()=>render());
+</script>
+</body>
+</html>

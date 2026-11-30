@@ -1,0 +1,133 @@
+{
+  "metadata": {
+    "name": "Lunar South Pole Power Base Simulator - Parameters",
+    "version": "0.2.0",
+    "last_updated": "2026-11-30",
+    "creator": "Yushi / Hermes AI Research"
+  },
+  "supply_side": {
+    "reactor_kilopower_lr1": {
+      "name": "Kilopower LR-1 (Scaled 100 kWe)",
+      "type": [
+        "nuclear_fission",
+        "closed_brayton"
+      ],
+      "typical_output_kw": 100.0,
+      "min_output_kw": 25.0,
+      "max_output_kw": 100.0,
+      "mass_kg": {
+        "min": 5000,
+        "typical": 6500,
+        "max": 8000
+      },
+      "radiator_area_m2": {
+        "min": 80,
+        "typical": 100,
+        "max": 120
+      },
+      "thermal_efficiency": {
+        "type": "decimal",
+        "min": 0.3,
+        "typical": 0.32,
+        "max": 0.34
+      },
+      "operational_lifetime_years": {
+        "typical": 10,
+        "max": 10
+      },
+      "confidence": "Medium",
+      "type_category": "\u63a8\u6d4b",
+      "source": "DOE/NASA LR-1 RFI (Nov 2024) + Kilopower KRUSTY scaling",
+      "notes": "No final mass spec yet. Based on scaling 1-kWe flight-ready ~390kg with shielding & radiators."
+    },
+    "solar_panel_array": {
+      "name": "Monocrystalline Solar Array (Lunar Grade)",
+      "type": [
+        "photovoltaic",
+        "multi_junction"
+      ],
+      "efficiency_space_calibrated_pc": {
+        "min": 17,
+        "typical": 19,
+        "max": 21
+      },
+      "area_per_kw_m2": {
+        "min": 6.0,
+        "typical": 8.0,
+        "max": 10.0
+      },
+      "degradation_rate_per_year_wc": {
+        "min": 0.3,
+        "typical": 0.5,
+        "max": 0.8
+      },
+      "dust_loss_initial_pct": 0.15,
+      "confidence": "High",
+      "type_category": "\u5df2\u9a8c\u8bc1",
+      "source": "NASA / ESA Solar Array Degradation Reports"
+    },
+    "lithium_ion_battery": {
+      "name": "Lithium-ion Battery Pack (Lunar Grade)",
+      "type": [
+        "electrochemical",
+        "lfp"
+      ],
+      "specific_energy_wh_kg": {
+        "min": 180,
+        "typical": 250,
+        "max": 300
+      },
+      "round_trip_efficiency": {
+        "min": 0.92,
+        "typical": 0.95,
+        "max": 0.97
+      },
+      "depth_of_discharge_max": 0.8,
+      "calendar_lifetime_years": {
+        "min": 5,
+        "typical": 7,
+        "max": 10
+      },
+      "low_temp_penalty_factor_at_min": 0.5,
+      "confidence": "High",
+      "type_category": "\u5df2\u9a8c\u8bc1",
+      "source": "Tesla Megapack specs / NASA JPL cryogenic battery research"
+    }
+  },
+  "demand_side_human_scale": {
+    "base_load_per_astronaut_kw": {
+      "min": 9.5,
+      "typical": 12.0,
+      "max": 15.0
+    },
+    "peak_load_factor": 1.3,
+    "keep_alive_base_kw": 2.0
+  },
+  "demand_side_mission_systems": {
+    "isru_water_extraction_kw": {
+      "min": 46,
+      "typical": 50,
+      "max": 67
+    },
+    "isru_keepalive_base_kw": 12.0,
+    "rover_charging_kw": 40.0,
+    "rover_charge_frequency_days": 3.0,
+    "comms_downlink_keepalive_kw": 1.5,
+    "instruments_lab_load_kw": {
+      "min": 2.0,
+      "typical": 3.5,
+      "max": 5.0
+    }
+  },
+  "environment_lunar_south_pole": {
+    "lunar_year_days": 438.0,
+    "sun_position_max_elevation_deg": 5.0,
+    "temperature_celsius_min": -233.0,
+    "temperature_celsius_max_sunlit": 100.0
+  },
+  "summary_calculations": {
+    "initial_power_kw_at_4_astronauts": 61.0,
+    "peak_with_isru_and_rovers_kw": 150.0,
+    "reduced_base_kw_min_crew": 36.0
+  }
+}

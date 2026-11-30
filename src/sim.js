@@ -170,6 +170,27 @@ function massBreakdown(params, ctx) {
 }
 
 /**
+ * 人数扫描：同一套电源配置，只改人数。电池不随人数放大（保持"同一条件"），
+ * 所以停电小时数随人数单调不减，断点就是这套电源的人数上限。
+ */
+export function sweepCrew(params, minN, maxN) {
+  const rows = [];
+  for (let n = minN; n <= maxN; n++) {
+    const p = { ...params, load: { ...params.load, persons: n } };
+    const r = simulate(p);
+    rows.push({
+      persons: n,
+      blackoutHours: r.blackoutHours,
+      unmetEnergyKWh: r.unmetEnergyKWh,
+      minSOC: r.minSOC,
+      peakLoadKW: Math.max(...r.load),
+      totalMassKg: r.totalMassKg,
+    });
+  }
+  return rows;
+}
+
+/**
  * 把"年均光照占比"变成一个逐小时数组。极区不是 14 天昼/14 天夜，
  * 这里用"每个 24 小时窗口里按比例点亮"的确定性模型，只用于没有真实光照数据时的近似。
  * 真实站点请直接传入从 LOLA/SOEST 得到的 sun 数组。

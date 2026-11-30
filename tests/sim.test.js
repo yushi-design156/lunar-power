@@ -97,7 +97,7 @@ test('6. SOC 始终在 0 到 1 之间', () => {
 });
 
 test('7. 从 parameters.json 读参数能跑通（不写死数字的冒烟测试）', async () => {
-  const { loadParameters } = await import('../src/scenario.js');
+  const { loadParameters } = await import('../src/io.js');
   const { params, top } = await loadParameters();
   assert.ok(top.length >= 5, '至少 5 个"最不确定"参数');
   const r = simulate(params);
