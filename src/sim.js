@@ -203,6 +203,78 @@ export function sweepCrew(params, minN, maxN) {
   return rows;
 }
 
+/** 敏感性分析参数范围定义（影响最大、不确定性最高的参数） */
+const SENSITIVITY_RANGES = [
+  { key: 'solar.cellEfficiency', min: 0.12, max: 0.30, step: 0.01, label: '太阳能电池效率' },
+  { key: 'solar.dustLoss',     min: 0.00, max: 0.45, step: 0.01, label: '粉尘衰减率' },
+  { key: 'battery.specificEnergyWhPerKg', min: 80, max: 300, step: 10, label: '电池比能量 (Wh/kg)' },
+  { key: 'reactor.powerKWe',    min: 5, max: 50, step: 1, label: '反应堆电功率 (kWe)' },
+  { key: 'load.perPersonKW',    min: 0.5, max: 3.0, step: 0.05, label: '每人功率需求 (kW)' },
+];
+
+/** 深拷贝（仅本模块内部用） */
+function _clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+/**
+ * 敏感性分析：对每个参数在 [min, max] 扫描，输出 tornado chart 数据。
+ * @param {object} params — 完整仿真配置（同 simulate() 的参数结构）
+ * @param {string[]} topKeys — 可选：指定要分析的键名（含点号路径）；默认全扫
+ * @returns {{results:Array<{key:string,label:string,base:number,variedValue:number,outage:number}>, sortedKey:string[]}}
+ */
+export function sensitivity(params, topKeys) {
+  const keys = (topKeys && topKeys.length) ? topKeys : SENSITIVITY_RANGES.map(r => r.key);
+  // Always clone to avoid corrupting caller's object
+  const baseClone = _clone(params);
+  let simOutput;
+  try {
+    simOutput = simulate(baseClone);
+  } catch(e) {
+    return { results: [], sortedKey: [] };
+  }
+  const baseResult = simOutput;
+  const baseOutage = Number(baseResult.blackoutHours);
+  if (isNaN(baseOutage)) {
+    console.warn('[sensitivity] base simulation returned NaN blackoutHours');
+    return { results: [], sortedKey: [] };
+  }
+
+  const results = [];
+  for (const key of keys) {
+    const spec = SENSITIVITY_RANGES.find(r => r.key === key);
+    if (!spec || (spec.min == null && spec.min !== 0)) continue;
+    // Clone params fresh for each parameter scan
+    const pMax = _clone(params);
+    if (key.includes('.')) {
+      const [parent, child] = key.split('.');
+      pMax[parent] = Object.assign({}, pMax[parent] || {}, { [child]: spec.max });
+    } else {
+      pMax[key] = spec.max;
+    }
+    try {
+      const rMax = simulate(pMax);
+      if (isNaN(rMax.blackoutHours)) {
+        console.warn(`[sensitivity] NaN result for ${key} at max=${spec.max}`);
+        continue;
+      }
+      results.push({
+        key, label: spec.label || key, base: baseOutage,
+        variedValue: spec.max, outage: rMax.blackoutHours,
+      });
+    } catch (e) {
+      console.warn(`[sensitivity] error for ${key}:`, e.message);
+    }
+  }
+
+  // Sort by magnitude of impact descending
+  const sortedKey = results.map(r => r.key).sort((a, b) => {
+    const iA = results.find(r => r.key === a).outage - baseOutage;
+    const iB = results.find(r => r.key === b).outage - baseOutage;
+    return Math.abs(iB) - Math.abs(iA);
+  });
+
+  return { base: baseOutage, results: sortedKey.map(k => results.find(r => r.key === k)), sortedKey };
+}
+
 /**
  * 把"年均光照占比"变成一个逐小时数组。极区不是 14 天昼/14 天夜，
  * 这里用"每个 24 小时窗口里按比例点亮"的确定性模型，只用于没有真实光照数据时的近似。

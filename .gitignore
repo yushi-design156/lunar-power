@@ -3,3 +3,6 @@ node_modules/
 *.log
 .deps/
 out/passes_*.json
+
+# debug
+_debug*.mjs

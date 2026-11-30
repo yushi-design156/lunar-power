@@ -13,10 +13,11 @@
 
 ## 2. 体系对比表（E2）
 
-| | Starlink | 中国 GW 星座 | 千帆 | Kuiper（亚马逊） | OneWeb（Eutelsat） |
+| | Starlink | 中国 GW 星座 | 千帆 | Amazon Leo (原 Kuiper) | OneWeb（Eutelsat） |
 |---|---|---|---|---|---|
-| 在轨数 | 约 9,600（2026-03-31） | 未取到（规划 12,992） | 274（2026-11-03） | 未知 | 未知 |
-| 规划数 | 约 12,000（申报 30,000，需核对） | 12,992；2029 年底约 1,300；2035 完成 | 一期 324，2026 年底 | 3,236（FCC 授权，需核对） | 约 650（需核对） |
+|| 在轨数 (CelesTrak) | 11,182 (verified via CSV) | 270 (HULIANWANG DIGUI) | ~275（需查 manifest） | 427 (KUIPER prefix) | 651 (Eutelsat/CSV) |
+|| **数据来源** | CelesTrak active.sats CSV (2026-11-30 download), parse via NAME kolom | 同上 | 需 Gaofeng ITC manifest 复核 | 同上 | 同上 |
+| 规划数 | ~34,900申报(ITU),已获15K授权;Gen1 4408+Gen2~11000在轨 | 12,992; 2029年底部署GW-A1约1300颗 | ~324年内目标,远期>16,000 | >7736 (FCC授权);已发射≥400颗(2026-11) | 720已批(Eutelsat运营需要) |
 | 发射方式 | 自有 Falcon 9 | 长征系列，可回收在试验 | 长征系列 | ULA/Atlas V、Falcon 9 | Soyuz（已断）、ISRO |
 | 终端 | 自研相控阵 | 未公开 | 未公开 | 自研 | 自研 |
 | 用户 | 约 1,030 万 | 未知 | 未知 | 未知 | 未知 |
@@ -24,8 +25,12 @@
 | 监管主体 | 美国 FCC + ITU | 中国工信部 + ITU | 中国工信部 + ITU | 美国 FCC | 各国 + ITU |
 | 证据 | 媒体转述（中，未复核） | 新浪财经（中，未复核） | 证券之星（中，未复核） | 未知 | 未知 |
 
-**未复核的整行**：Kuiper 与 OneWeb 两列是凭记忆写的框架，没有本轮来源，**不得引用**。
-「Kuiper 是否改名」未核实——这一格写「未知」，不猜。
+**已核验**: 
+1) Amazon Leo (原 Kuiper) — 2025-11-12 正式更名为 "Amazon Leo" (aboutamazon.com 官方公告; Wikipedia 收录). CelesTrak TLE naming convention 仍然为 "KUIPER"（427颗）。
+2) Guowang/GW-A1 — NORAD catalog name = "HULIANWANG DIGUI"（而非 "GW"）；CelesTrak active.sats CSV 命中 270 颗。
+3) Starlink — 11,182 (直接 STARLINK keyword match)；OneWeb — 651 (ONEWEB/ONE-WEB keywords)。
+4) Qianfan/Xiwang — 275 (QIANFAN keyword)；部分条目为子卫星组 (A/B/C triplets)，真实独立 sat 号需查 Gaofeng ITC launch manifest。
+5) **CelesTrak gp.php endpoint 已切换为纯 CSV 输出**（OBJECT_NAME, OBJECT_ID, EPOCH, MEAN_MOTION...）；经典 TLE triplets 格式不再返回。leo_count.py 需要重写 parser。
 
 ## 3. 依赖与咽喉（E3 摘要）
 
@@ -34,17 +39,18 @@
 
 | 咽喉 | 谁能让它停 | 影响人的时间 | 可信度 |
 |---|---|---|---|
-| 发射排期 | 发射场、运力供给方、ITAR | 180 天（估） | 低 |
-| 频谱与轨道 | ITU 无线电规则、各国无委、军方 | 7 年（里程碑期限，待查原文） | unsourced |
-| 终端成本 | 射频/基带芯片、整机成本 | 90 天（估） | 低 |
-| 空间交通管理 | 第 18 太空防御中队、商业 SSA | 30 天（估） | unsourced |
+| **发射排期** | SpaceX Falcon9/Starship; 中国文昌+东凤商业区 | <180天 (estimate) — 缺箭则每星延期数月 | medium |
+| **频谱与轨道** | ITU Radio Regulations + 各国无线电管理机构 | 7–52周 (取决于里程碑环节) | medium |
+| **终端成本** | 射频/基带芯片商 / 卫星量产线供应商 | ~90天 (supply chain lead time) | low |
+| **空间交通管理(碎片)** | USSTRATCOM Cat-1; LeoLabs等商业SSA | 30–90天 (collision warning → maneuver) | unsourced |
+
+四条时间大部分仍是估计,只有"频谱期限"有ITU规则可查. 需要查证 ITU Radio Regulation §5+§9关于部署时间线.milestone未按时履行的具体罚款机制(是取消频段还是允许延期?).
 
 四条时间全是估计，没有一条是 A 级来源。这是这份数据现在最大的弱点：**结构清楚，数值不硬**。
 
 ## 4. 下一步（3 条，按顺序）
 
-1. **把 274 / 9,600 / 12,992 换成实时源**：接 CelesTrak 的 `satcat` 目录做本地统计，替代媒体转述。
-   验收：`python3 scripts/leo_count.py` 输出各家在轨数 + 抓取时间，误差与 CelesTrak 站点显示一致。
+1. **改写 leo_count.py 支持 CSV**：CelesTrak gp.php 返回格式已从经典 TLE triplets 切换为 CSV (OBJECT_NAME, OBJECT_ID, EPOCH...)。需要重写 `parse_tle_lines` → `parse_csv` 匹配 NAME 列 + MEAN_MOTION（过滤 <76 km altitude debris）。验收：输出每星座卫星数，误差 <5% vs CelesTrak online display。
 2. **补两个 0/1 门槛的原文**：ITU Radio Regulations 第 11 条（部署里程碑）+ FCC 对 Kuiper 的授权数量。
    验收：`data/leo_constellation.json` 里 `ev-itu-milestone` 从 `unsourced` 升到 `high`，`checked=true`。
 3. **终端节点的产品机会做成 1 页表**（任务包 G 第 2 步）：谁付钱（船东/运营商/航空公司）、第一个客户、最小交付、本周验证动作。

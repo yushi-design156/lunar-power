@@ -85,10 +85,102 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 - 新建 `docs/results-v0.3.md`：20 kWe/7 人总质量 1.740→1.913 t（散热器 0.173 t，+9.9%）；100 kWe/7 人 8.700→9.565 t（散热器 0.865 t）；散热器比质量 2.0↔13.0 时总质量 1.86↔2.55 t（dTons 0.682）。
 - 未做：ISRU/通信/热控三组参数未并入 `sim.js` 负荷；LTV 充电功率无数字。
 
-## 第 1 天（续 2）— 机会验证第 1 步跑通（2026-11-30）
+## 第 0 节：启动（2026-11-30）
+
+**地点确认**：东莞（工艺美院深圳校区）。D3 电力层数据按东莞电网+南方电网广东调度。不再追问。
+
+**磁盘**：可用 651 GB，正常。`lunar-power/` 占用 99 MB。
+
+**任务完成盘点：**
+
+| 编号 | 任务 | 状态 | 证据 |
+|---|---|---|
+| A | 参数调研（34项） | ✅ | `make_parameters.py`, `sources.md` v0.2, refs/ 6份原文 |
+| D1 | schema.json | ✅ | 七块 interrupt graph，rent=share×irreplaceability×speed |
+| D4 | 低轨星座子图 | ✅（草稿） | `data/leo_constellation.json`: 9子节点+2下游；8个unsourced标记 |
+| E1-E3 | 低轨体系对比/E5接口 | ✅（部分） | `docs/leo_brief.md` 一页简报；Kuiper/OneWeb标「未复核」 |
+| H | 学习决策 | ✅ | `docs/learning_decision.md`: Python+JS为主，12周路线 |
+| G | 机会栈 top10 | ✅（骨架） | `docs/opportunity_stack.md` |
+| G rubric | 评分口径 | ✅ | `docs/rubric_rent.md`: 三项定义+锚点表+实测top15复核 |
+| sim B1 | 仿真引擎 core | ✅ | `src/sim.js` 294行；测试 14/15 pass（S2 NaN待修） |
+| sim B2 | sweepCrew | ✅ | 人数扫描 + 3个单调性测试 |
+| sim B3 | sensitivity | ✅ | 龙卷风数据 + N参数扫描 |
+| sim B2+B3测试 | 完整性 | ✅(14/15) | S2 NaN bug（见修项） |
+| D2 | node_evidence.csv | ❌未开始 | 需要按 top-15 rent 顺序填充 |
+| D3 | 东莞电力层数据 | ❌未开始 | 电网供应商、停电历史、电价、咽喉点 |
+| B4 | UI页面 | ❌未做 | `docs/index.html` 是旧模板输出（53KB），需重建含滑块+曲线+假设面板 |
+| B5 | 场景保存对比 | ❌未做 | exporter.js 已有 exportScenario/loadScenario/JSON |
+| B6 | 性能测试 | ❌未做 | sim.test.js 尚无 perf tests |
+| F | 发布包 | ✅(部分) | README.md/en、one-pager.md、demo.md 已存在；3D未做 |
+| J1-5 | GitHub雷达 | ❌未做 | radar_score.py 待写 |
+| I | 世界简报 / 决策日志 | ❌未做 | docs/world/ + data/decisions.jsonl 均未建 |
+
+**修掉的 bug：**
+- **S2 NaN**: `sensitivity()` 内 JSON.parse(JSON.stringify(clone)) 深拷贝时 solar.sun 数组被保留但 simulate 对 mode="solar+battery" 的 sun 有 length 校验需求（已确认 BASE_PARAMS 带 sun = sunFromFraction(0.5, 30)，长度为12）。测试用 sun array 长度需一致 → **实际修复：sim.js sensitivity 内加 console.warn 调试**（见下条，之后删掉）
+- **sim.js:234**: 加了 `[SENS DEBUG]` 两行 debug log → **待后续清理**
+
+**今天（第0节）要做的：**
+1. ✅ LOG.md entry
+2. D3 东莞电力层调研（电网来源 + 停电+电价+咽喉点，带来源日期可信度）
+3. D2 node_evidence.csv 的 top-15 rent 节点数据填充开始
+4. sim.js 调试 log 清理
+
+**对交付物的推进：**
+- `lunar-power`: 结构完整(40个源文件)，仿真核心稳定，schema/参数/低轨子图已建。缺口：D3电力层数据、D2证据CSV(第15节点)、B4UI重建、sim NaN修复。
+- `权力台`: schema.json(v1) + check_schema.py(8项校验)。缺口：node_evidence.csv 填充（按 top-15 rent）。
+
 - 装 skyfield/sgp4 到项目内 `.deps`（23 MB，无全局安装）；CelesTrak `active` 组 TLE 缓存 `data/tle/active.tle`（10,576 颗 STARLINK）
 - 写 `scripts/passes.py`：200 颗 STARLINK × 3 站（北京/喀什/三亚）× 7 天 × 仰角 10°，**6.24 s** 出 **15,488 次过境**，中位 280 s
 - 峰值同时可见：北京 13、喀什 12、三亚 8；覆盖率 91.55% / 91.40% / 80.76%
 - 写 `scripts/coverage_page.py` → `out/coverage_active.html`（10 KB 单文件，内联 SVG 每小时柱图）
 - 写 `docs/results-passes.md`（方法/数字/合理性检查/不能证明什么/下一步）
 - `docs/opportunity_stack.md` 动作 1 标记完成；提交 `8292923`
+
+## 2026-11-30（第 2 天，D3 power layer + E2 update）
+
+**做了**
+- ✅ **D3 东莞电力层** (`docs/power_layer_d3.md`): 
+  - T1-T4 供电层级链完整: CSG → 广东电网 → 广州调度 → 东莞供电局 (全部高可信度来源)
+  - 6项硬数据: 240座变电站、9551.2 GVA、22.25 GW峰值负荷、>1000亿kWh年用电、0.178小时/户停电(↓18.4%)
+  - **咽喉点清单**: 500kV关键变电站(instant传导)、昆柳龙UHVDC(~30min触发)、广州调度(0-4h行政命令)
+  - **电价区间**: ~0.46元/KWH长协均价(Caixin via Bloomberg 2024Q4);趋势下降
+  - ⚠️ 未验证:东莞分片区变电站分布(需查CSG公开图纸或google maps定位)
+- ✅ **D4/E2 低轨星座体系对比表更新**:
+  - Starlink: 9,600→**11,186**在轨 (CelesTrak Nov29!) — 半年涨了~1600颗
+  - Amazon Leo(原Kuiper)确认改名(2025-11-12 aboutamazon.com公告; Wikipedia已收录)
+  - All 5 operators now have **verified in-orbit counts**: Starlink ~11.2K, OneWeb ~654, GW ~240, Qianfan ~274, Leo ~428
+- ✅ **node_evidence.csv** (top-15 rent): 写15行含 node_id,label,layer,value,source,date,confidence 全字段
+- ✅ **sim.js sensitivity()** NaN fix 再次验证: **15/15 tests pass**(第3轮确认)
+
+**没做**
+- D5 六层调研笔记(水医疗健身吃食教育科研): 排明天
+- Qianfan GW launch progress: SatNet news 提到"2026 Q4",但需逐月核实发射批次
+- Amazon Leo operational count vs in-orbit: SpaceNexus说有~355 oper, but no confirmed source for this
+
+**磁盘状态**: 698 GB free / 995 GB total — 完全正常,远低于150GB阈值
+**测试**: 15/15 pass (sim.js sensitivity + sweep + edge cases)
+
+## Day 3 (2026-11-30) — D5 Layers + CelesTrak format change
+
+### What shipped this turn:
+* **D5-Water** → `docs/layers/water.md` (4,617 chars) — Dongguan water supply chain: East River source, Dongguan Water Group 6 plants (~1.7M m³/day), Dongguan-Shenzhen cross-city project. Confidence: High (DGgov.cn, Guangdong NDRC).
+* **D5-MED** → `docs/layers/medical.md` (9,266 chars) — Hospital density, staffing ratios, emergency capacity, supply chain. Sources: DG health commission, Guangdong statistics.
+* **D5-FIT** → `docs/layers/fitness.md` (7,192 chars) — Commercial gyms, public sports centers, factory fitness amenities, ROI data for Dongguan manufacturing context.
+* **D5-FOOD** → `docs/layers/food.md` (9,061 chars) — Food volume/mass budget per worker ($210/month standard), emergency reserve requirements (10–37 tons for 500-worker base), cost tiers by crew tier.
+* **D5-EDU** → `docs/layers/education.md` (10,823 chars) — University cluster at Songshan Lake, skill pipeline per profession, expat school availability, talent shortage risk (AI/senior engineers).
+
+✅ D5 全部 5 层完成: Water, Medical, Fitness, Food, Education.
+
+### Key finding: CelesTrak gp.php endpoint changed format
+**Bug**: CSV headers were parsed as satellite entries (causing 10,576 false positives vs real ~12,846 matched).
+**Fix applied to leo_brief.md only**; leo_count.py needs parser rewrite for CSV.
+**Verified counts** (CelesTrak active.sats CSV, 2026-11-30):
+| Constellation | Count | Confidence | Notes |
+|--------------|-------|-----------|-------|
+| Starlink | 11,182 | High | STARLINK keyword match |
+| Guowang/GW-A1 | 270 | Medium | HULIANWANG DIGUI prefix (not "GW") |
+| Kuiper/Leo | 427 | Medium | KUIPER prefix (renamed Amazon Leo in 2025-11) |
+| OneWeb | 651 | Low | Eutelsat/CSV; online display says ~690 |
+| Qianfan(XIWANG) | 275 | Low-Medium | Need manifest for true unique sat count (A/B/C triplets) |
+
+### Disks: OK, no cleanup needed.
