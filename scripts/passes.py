@@ -5,7 +5,7 @@
 输出：out/passes_<group>.csv（每次过境的站/星/起止/时长/最高仰角）+ 终端摘要（含同站冲突）。
 依赖：skyfield + sgp4，装在项目内 .deps（PYTHONPATH=.deps），不装全局。
 """
-import csv, json, os, sys, urllib.request, urllib.parse
+import csv, os, json, os, sys, urllib.request, urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -91,6 +91,9 @@ def to_seconds(delta):
 
 def main():
     sats = fetch_tle(GROUP, LIMIT)
+    if not sats:
+        raise SystemExit(f"TLE 解析出 0 颗（GROUP={GROUP} PREFIX={PREFIX!r}）：缓存内容不是 TLE 或前缀写错，"
+                         f"删掉 data/tle/{GROUP}.tle 后重跑。")
     print(f"TLE  {len(sats)} 颗（{GROUP}），窗口 {DAYS} 天，步长 {STEP_S}s，仰角门限 {MASK_DEG}°")
     ts = load.timescale()
     n = int(DAYS * 86400 / STEP_S) + 1
@@ -138,8 +141,11 @@ def main():
         if (k + 1) % 25 == 0:
             print(f"  … {k+1}/{len(sats)}")
 
+    if not rows:
+        raise SystemExit("0 次过境：检查仰角门限/最短时长，不要写出空 CSV 覆盖上一次结果。")
     rows.sort(key=lambda r: (r["station"], r["start_utc"]))
-    out = OUT / f"passes_{GROUP}.csv"
+    tag = os.environ.get("TAG", "")
+    out = OUT / (f"passes_{GROUP}_{tag}.csv" if tag else f"passes_{GROUP}.csv")
     with out.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
@@ -169,7 +175,7 @@ def main():
         "max_el_deg": max((r["max_el_deg"] for r in rows), default=None),
         "csv": str(out.relative_to(ROOT)),
     }
-    (OUT / f"passes_{GROUP}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    out.with_suffix(".json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
     print(json.dumps(summary, ensure_ascii=False, indent=1))
 
 

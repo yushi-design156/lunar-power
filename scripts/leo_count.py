@@ -108,10 +108,6 @@ def main():
         op = match_constellation(name)
         if op:
             counts[op] = counts.get(op, 0) + 1
-        else:
-            # Only track first few unmatched to avoid spam
-            if len(unmatched) < 5:
-                unmatched.append(name_line.strip())
 
     # Output CSV
     print(f"# leo_count.py — {datetime.now().strftime('%Y-%m-%d %H:%M')} UTC | active.sats={total_active}")

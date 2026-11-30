@@ -4,4 +4,5 @@
 .deps/
 _debug*.mjs
 node_modules/
+out/*_smoke.*
 out/passes_*.csv
