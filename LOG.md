@@ -184,3 +184,12 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 | Qianfan(XIWANG) | 275 | Low-Medium | Need manifest for true unique sat count (A/B/C triplets) |
 
 ### Disks: OK, no cleanup needed.
+
+## 第 3 天（2026-11-30 深夜）— 200→10,577 颗收敛 + 链路预算
+- `scripts/passes.py` 重写 `fetch_tle()`：缓存必须含 `1 ` 行才是 TLE，否则重下（旧缓存被 CSV 覆盖导致 0 颗卫星，静默产出空 CSV）；端点顺序 gp.php → sup-gp.php
+- 200 颗 15,488 次 / 峰值 13 / 覆盖 91.55% → 2,000 颗 173,729 次 / 峰值 60 / 100% → 10,577 颗 **930,883 次 / 峰值 267 / 平均同时可见 208.6 / 100%**（同为步长 20 s）
+- 步长敏感性：60 s 时 734,105 次，卫星分钟只差 **0.002%**，峰值相同 → 过境次数不是收敛量，引用必须带步长
+- 单天线丢失 99.5%（北京），利用率 0.48%；25° 门限下可用过境 59.6%
+- `scripts/link_budget.py`：465 km（TLE 反推）、11.5 GHz、EIRP 32.71 dBW、G/T 6.19 dB/K → **100 Mbps 只需 5.8° 仰角**；论文 168.47 dB 路径损耗按 550 km 高度算，真实斜距差 **+1.98 dB**
+- 产物：`out/scaling.html`、`out/coverage_full20.html`、`docs/results-scaling.md`、`docs/outreach.md`
+- commit `0706ca2`，`npm test` 14/14，工作区 clean
