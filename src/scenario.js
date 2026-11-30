@@ -24,6 +24,8 @@ export const TORNADO = [
   'crew_power_per_person',
   'storage_hours_required',
   'reactor_specific_mass',
+  'radiator_specific_mass',
+  'reactor_heat_ratio',
   'battery_specific_energy',
   'array_specific_power',
   'solar_cell_efficiency',
@@ -100,6 +102,10 @@ export function buildScenario(raw, optsIn = {}) {
       powerKWe: reactorKWe,
       specificMassKgPerKWe: typical('reactor_specific_mass'),
       derate: availability == null ? 1 : availability,
+    },
+    radiator: {
+      heatToElectricRatio: typical('reactor_heat_ratio'),
+      specificMassKgPerKWt: typical('radiator_specific_mass'),
     },
     solar: {
       areaM2,

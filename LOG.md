@@ -60,3 +60,18 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 - 新增 scripts/uncertainty.js：实测 crew 1.5→12 人、4.0→4 人；堆比质量 26→0.52 t、95→1.9 t；储能/电池/可用率在纯堆方案里不影响结果（模型边界，非疏漏）。
 - docs/shot.png：界面实测截图（0 h 停电 / 80% SOC / 3.42 t）。
 - 测试 11/11，build 48.3 KB。
+
+## 第 1 天 — v2 启动（2026-11-30）
+
+- `schema.json` 重写：Interrupt Graph schema v1，七块（meta/persons/needs/suppliers/edges/chokepoints/evidence），
+  三条线共用；`rent = share × irreplaceability × speed` 写进 schema 定义。
+- `scripts/check_schema.py`（零依赖，8 项检查）：`python3 scripts/check_schema.py data/leo_constellation.json` →
+  `PASS 结构、区间、引用、rent 一致性全部通过`；persons 2 / suppliers 12 / edges 12 / chokepoints 4 / evidence 7。
+- `data/leo_constellation.json`：低轨星座子图 v0.1，9 个子节点 + 2 个下游占位；8 个节点 `unsourced`（检查器已 WARN）。
+- `docs/ARCHITECTURE.md`：现有代码结构 A0 盘点（13 个文件行数、数据流、三条不变量、3 处加参数的清单、6 条已知缺口）。
+- `docs/learning_decision.md`：任务包 H。选 Python + JS/TS（加权 4.36 vs 建模 3.36 vs 嵌入式 2.18），12 周路线照抄可用。
+- `docs/rubric_rent.md`：D2 口径。抄了 `verify.py` 实际公式，**发现 3 处口径冲突**：`hormuz` 与 `taiwan_strait`
+  的 `subs=1` 与各自 note（「没有替代路线」）矛盾，`pnt` 以 C 级证据拿最高租值 0.730。附实测 top 15 复核清单。
+- `docs/leo_brief.md`：低轨星座 1 页简报；Kuiper / OneWeb 两列明确标「未复核，不得引用」。
+- `npm test` → **14/14 pass**（含散热器 3 项）。
+

@@ -145,6 +145,18 @@ function massBreakdown(params, ctx) {
     else reactorKg = p.powerKWe * p.specificMassKgPerKWe;
   }
 
+  let radiatorKg = 0;
+  if (ctx.useReactor) {
+    const r = params.reactor || {};
+    const h = params.radiator || {};
+    if (r.powerKWe == null || h.heatToElectricRatio == null || h.specificMassKgPerKWt == null) {
+      missing.push('radiator');
+    } else {
+      // 排热量 = 电功率 × (热/电)；散热器质量 = 排热量 × 比质量（kg/kWt，含泵/管/面板/MLI）
+      radiatorKg = r.powerKWe * h.heatToElectricRatio * h.specificMassKgPerKWt;
+    }
+  }
+
   let solarKg = 0;
   if (ctx.useSolar) {
     const s = params.solar || {};
@@ -162,9 +174,10 @@ function massBreakdown(params, ctx) {
 
   return {
     reactorKg,
+    radiatorKg,
     solarKg,
     batteryKg,
-    totalKg: reactorKg + solarKg + batteryKg,
+    totalKg: reactorKg + radiatorKg + solarKg + batteryKg,
     missing,
   };
 }

@@ -1,4 +1,131 @@
 {
-  "version": "0.1",
-  "description": "Unified data model."
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://yushi-design156.github.io/lunar-power/schema.json",
+  "title": "Interrupt Graph schema v1 (Person -> Need -> Supplier -> DependsOn -> Chokepoint -> Evidence)",
+  "description": "三条线（月球电力模拟器 / 中断台 Interrupt Atlas / 宇宙可视化）共用的数据模型。同一份 schema 要能描述地球上的人和月球上的人。租值 rent = share x irreplaceability x speed，三项都必须在 0..1。",
+  "type": "object",
+  "required": ["meta", "persons", "needs", "suppliers", "edges", "chokepoints", "evidence"],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["schema_version", "title", "asOf"],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "title": { "type": "string" },
+        "asOf": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "scope": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "persons": { "type": "array", "items": { "$ref": "#/definitions/person" } },
+    "needs": { "type": "array", "items": { "$ref": "#/definitions/need" } },
+    "suppliers": { "type": "array", "items": { "$ref": "#/definitions/supplier" } },
+    "edges": { "type": "array", "items": { "$ref": "#/definitions/edge" } },
+    "chokepoints": { "type": "array", "items": { "$ref": "#/definitions/chokepoint" } },
+    "evidence": { "type": "array", "items": { "$ref": "#/definitions/evidence" } }
+  },
+  "definitions": {
+    "person": {
+      "type": "object",
+      "required": ["id", "label", "place"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "place": { "enum": ["earth", "moon", "orbit", "other"] },
+        "crew_size": { "type": "integer", "minimum": 1 },
+        "needs": { "type": "array", "items": { "type": "string" }, "description": "指向 need.id" },
+        "notes": { "type": "string" }
+      }
+    },
+    "need": {
+      "type": "object",
+      "required": ["id", "label", "category", "essential"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "category": {
+          "enum": ["electricity", "water", "food", "health", "education", "research", "fitness", "comms", "transport", "compute", "other"]
+        },
+        "essential": { "type": "boolean" },
+        "quantity": { "type": ["number", "null"] },
+        "unit": { "type": ["string", "null"] },
+        "t_impact_hours": {
+          "type": ["number", "null"],
+          "description": "供给中断后多少小时传导到人。null = 未知。"
+        },
+        "service_object": { "enum": ["human", "ai", "both", "unknown"], "description": "开放问题：服务对象可以是人也可以是 AI，先留位置。" },
+        "supplier_ids": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "string" }
+      }
+    },
+    "supplier": {
+      "type": "object",
+      "required": ["node_id", "label", "category", "asOf", "confidence"],
+      "properties": {
+        "node_id": { "type": "string" },
+        "label": { "type": "string" },
+        "parent_id": { "type": ["string", "null"], "description": "子节点用；null = 顶层节点" },
+        "category": { "enum": ["physical_base", "logistics", "manufacturing", "finance", "rules", "info", "space"] },
+        "place": { "enum": ["earth", "moon", "orbit", "multi", "unknown"] },
+        "share": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "irreplaceability": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "speed": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "rent": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "scoreBasis": {
+          "type": "object",
+          "properties": {
+            "share": { "enum": ["data", "estimate", "unknown"] },
+            "irreplaceability": { "enum": ["data", "estimate", "unknown"] },
+            "speed": { "enum": ["data", "estimate", "unknown"] }
+          }
+        },
+        "asOf": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "confidence": { "enum": ["high", "medium", "low", "unsourced"] },
+        "sources": { "type": "array", "items": { "type": "string" }, "description": "evidence.id 列表" },
+        "note": { "type": "string" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["from", "to", "strength", "basis"],
+      "properties": {
+        "from": { "type": "string", "description": "依赖方 node_id" },
+        "to": { "type": "string", "description": "被依赖方 node_id（箭头指向 to）" },
+        "strength": { "type": "number", "minimum": 0, "maximum": 1 },
+        "basis": { "type": "string", "description": "0..1 的评分依据，必填，不能空。" },
+        "evidence": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "chokepoint": {
+      "type": "object",
+      "required": ["id", "supplier_id", "who_can_stop", "t_impact_hours", "cost_to_stop"],
+      "properties": {
+        "id": { "type": "string" },
+        "supplier_id": { "type": "string" },
+        "who_can_stop": { "type": "array", "items": { "type": "string" } },
+        "t_impact_hours": { "type": ["number", "null"] },
+        "cost_to_stop": { "type": ["number", "null"], "description": "让供给停下的代价，单位写在 unit/note。" },
+        "unit": { "type": ["string", "null"] },
+        "evidence": { "type": "array", "items": { "type": "string" } },
+        "note": { "type": "string" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["id", "claim", "publisher", "date", "confidence", "checked"],
+      "properties": {
+        "id": { "type": "string" },
+        "claim": { "type": "string" },
+        "value": { "type": ["number", "string", "null"] },
+        "unit": { "type": ["string", "null"] },
+        "source_url": { "type": ["string", "null"] },
+        "publisher": { "type": "string" },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "confidence": { "enum": ["high", "medium", "low", "unsourced"] },
+        "checked": { "type": "boolean", "description": "true = 打开过原始页面核对；false = 转述、未复核。" },
+        "note": { "type": "string" }
+      }
+    }
+  }
 }

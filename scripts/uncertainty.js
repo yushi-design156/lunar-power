@@ -41,6 +41,8 @@ console.log(`baseline                 ${base ? `${base.persons} 人 / ${base.ton
 console.log('---');
 show('crew_power_per_person', [1.5, 4.0]);
 show('reactor_specific_mass', [26, 95]);
+show('radiator_specific_mass', [2.0, 13.0]);
+show('reactor_heat_ratio', [2.97, 3.24]);
 show('storage_hours_required', [68, 117]);
 show('battery_specific_energy', [200, 270]);
 show('reactor_availability', [0.85, 1.0]);

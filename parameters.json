@@ -5,7 +5,7 @@
   "asof": "2026-11-30",
   "scope": "只用电力。医疗/食物/健身等属其他任务包。",
   "rules": "每个参数必须有 source；查不到写 null + type=未知；type ∈ {工程规格, 研究估计, 推算, 假设, 未知}",
-  "count": 31
+  "count": 33
  },
  "params": [
   {
@@ -98,6 +98,32 @@
    "confidence": "低",
    "type": "研究估计",
    "note": "SP-100 性能表内有约 0.26–0.28 的效率列，但 PDF 表格列名未能逐列核对，故只作区间使用。"
+  },
+  {
+   "id": "reactor_heat_ratio",
+   "name": "散热功率比（热/电）",
+   "name_en": "heat rejection per kWe",
+   "min": 2.97,
+   "typical": 3.1,
+   "max": 3.24,
+   "unit": "kWt/kWe",
+   "source": "https://ntrs.nasa.gov/api/citations/20070001076/downloads/20070001076.pdf",
+   "confidence": "高",
+   "type": "工程规格",
+   "note": "NASA/CR-2006-214388 表 V：25 kWe→81 kWt（3.24）、50 kWe→155 kWt（3.10）、100 kWe→297 kWt（2.97）。即约 31–34% 热电转换效率，其余全部要排掉。"
+  },
+  {
+   "id": "radiator_specific_mass",
+   "name": "散热系统比质量",
+   "name_en": "heat rejection system specific mass",
+   "min": 2.0,
+   "typical": 2.79,
+   "max": 13.0,
+   "unit": "kg/kWt",
+   "source": "https://ntrs.nasa.gov/api/citations/20070001076/downloads/20070001076.pdf",
+   "confidence": "高",
+   "type": "研究估计",
+   "note": "同文 100 kWe 方案：HRS 总质量 829.1 kg 排 297 kWt = 2.79 kg/kWt（面板 3.8 kg/m2，含泵/管/MLI 5.4 kg/m2）。下限 2.0 取先进轻质面板（<3 kg/m2，ISNPS 2023），上限 13.0 取 1990 年代热管散热器 13–18 kg/kW(300K)，即两代技术之差。"
   },
   {
    "id": "solar_cell_efficiency",

@@ -12,6 +12,8 @@ S = {
     "soa_power": "https://www.nasa.gov/wp-content/uploads/2025/02/3-soa-power-2024.pdf",
     "outpost93": "https://ntrs.nasa.gov/api/citations/19930006334/downloads/19930006334.pdf",
     "moonfact": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html",
+    "radiator06": "https://ntrs.nasa.gov/api/citations/20070001076/downloads/20070001076.pdf",
+    "radiator90": "https://ntrs.nasa.gov/api/citations/19900002489/downloads/19900002489.pdf",
 }
 
 P = []
@@ -38,6 +40,10 @@ add("reactor_availability", "反应堆可用率", "availability / capacity facto
     "无公开数据。0.95 是工程惯例假设，不是事实。仿真里必须能改。")
 add("brayton_efficiency", "布雷顿循环效率", "closed Brayton efficiency", 0.25, 0.28, 0.30, "-", "sp100", "低", "研究估计",
     "SP-100 性能表内有约 0.26–0.28 的效率列，但 PDF 表格列名未能逐列核对，故只作区间使用。")
+add("reactor_heat_ratio", "散热功率比（热/电）", "heat rejection per kWe", 2.97, 3.10, 3.24, "kWt/kWe", "radiator06", "高", "工程规格",
+    "NASA/CR-2006-214388 表 V：25 kWe→81 kWt（3.24）、50 kWe→155 kWt（3.10）、100 kWe→297 kWt（2.97）。即约 31–34% 热电转换效率，其余全部要排掉。")
+add("radiator_specific_mass", "散热系统比质量", "heat rejection system specific mass", 2.0, 2.79, 13.0, "kg/kWt", "radiator06", "高", "研究估计",
+    "同文 100 kWe 方案：HRS 总质量 829.1 kg 排 297 kWt = 2.79 kg/kWt（面板 3.8 kg/m2，含泵/管/MLI 5.4 kg/m2）。下限 2.0 取先进轻质面板（<3 kg/m2，ISNPS 2023），上限 13.0 取 1990 年代热管散热器 13–18 kg/kW(300K)，即两代技术之差。")
 
 # ---------- 供给：太阳能 ----------
 add("solar_cell_efficiency", "太阳能电池效率", "cell efficiency (BOL)", 0.20, 0.28, 0.30, "-", "dust", "高", "工程规格",

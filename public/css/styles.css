@@ -1,0 +1,21 @@
+body { margin: 0; background: #1e1e24; color: #e0e0e0; font-family: system-ui, sans-serif; overflow: hidden; }
+#scene-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; }
+
+.panel {
+    position: absolute; top: 20px; bottom: 20px; width: 300px;
+    background: rgba(15, 15, 30, 0.9); border: 1px solid #444; z-index: 1; padding: 20px;
+    overflow-y: auto; box-shadow: 0 0 20px rgba(0,0,0,0.5); backdrop-filter: blur(8px);
+}
+.panel h2 { border-bottom: 2px solid #9d4edd; padding-bottom: 10px; font-size: 1.2rem; color: #c5e3a6; }
+.panel.right { right: 20px; left: auto; }
+
+label { display: block; margin-top: 20px; font-weight: bold; color: #aaa; font-size: 0.9rem; }
+input[type="range"], select { width: 100%; margin-top: 5px; background: #333; border: 1px solid #555; color: white; padding: 5px; }
+.check { display: flex; gap: 8px; font-weight: normal !important; color: #aaa; margin-top:20px;}
+
+#log-viewport { text-align: left; line-height: 1.6; color: #ccc; border-top: 1px solid #444; margin-top: 30px; padding-top: 10px; font-family: monospace; white-space: pre-wrap; }
+button {
+    width: 100%; margin-top: 30px; padding: 12px; background: #7b2cbf; color: white; border: none; cursor: pointer; 
+    font-size: 1rem; font-weight: bold; letter-spacing: 0.5px;
+}
+button:hover { background: #9d4edd; } button:disabled { opacity: 0.5; cursor: wait; }
