@@ -15,7 +15,7 @@
 
 | | Starlink | 中国 GW 星座 | 千帆 | Amazon Leo (原 Kuiper) | OneWeb（Eutelsat） |
 |---|---|---|---|---|---|
-| 在轨数 (CelesTrak) | 11,182 (verified via CSV) | 270 (HULIANWANG DIGUI) | ~275（McDowell cross-ref: 276，差异≤1）确认 via Planet4589 stats.html | 427 (KUIPER prefix) | 651 (CelesTrak active CSV; unique NORAD IDs) |
+|| 在轨数 (CelesTrak) | 11,182 (verified via CSV) | 270 (249 DIGUI生产星 + 21 JISHU SHIYAN验证星; HULIANWANG prefix in TLE) | ~275（McDowell cross-ref: 276，差异≤1）确认 via Planet4589 stats.html | 427 (KUIPER prefix) | 651 (CelesTrak active CSV; unique NORAD IDs) |
 | **leo_count.py** | ✅ Working (CSV parse) | ✅ Working | ✅ Verified (275 vs McDowell 276, diff≤1) | ✅ Working | ✅ Working |
 | 规划数 | ~34,900申报(ITU),已获15K授权;Gen1 4408+Gen2~11000在轨 | 12,992; 2029年底部署GW-A1约1300颗 | ~324年内目标,远期>16,000 | >7736 (FCC授权);已发射≥400颗(2026-11) | 720已批(Eutelsat运营需要) |
 | 发射方式 | 自有 Falcon 9 | 长征系列，可回收在试验 | 长征系列 | ULA/Atlas V、Falcon 9 | Soyuz（已断）、ISRO |
@@ -57,3 +57,65 @@
    验收：`data/opportunities.json` 第一条记录的 `node_id == "leo_terminal"`，且四个字段非空。
 
 对两条线的推进：月球电力模拟器 v1 —— 0（本文件不涉及）；中断台升级 —— 低轨星座从 1 个点变成 12 节点子图的数据已就绪，等 A2 渲染。
+
+## GW-A1 (国网星座) 月度发射追踪
+
+Source: `data/tle/active.tle` parsed from HULIANWANG prefix
+Data date: 2026-12-01
+
+### Production Satellites (DIGUI)
+
+| Month | Count | NORAD Range | Cumulative |
+|-------|------:|-------------|------------|
+| 2024-08 |    10 | 62323-62332 |    10 |
+| 2025-01 |     9 | 62971-62979 |    19 |
+| 2025-03 |    10 | 63687-63696 |    29 |
+| 2025-05 |     5 | 64283-64287 |    34 |
+| 2025-06 |    38 | 64956-65232 |    72 |
+| 2025-07 |     9 | 65305-65313 |    81 |
+| 2025-08 |    14 | 65817-66003 |    95 |
+| 2025-09 |     9 | 66412-66420 |   104 |
+| 2025-10 |    23 | 66915-67067 |   127 |
+| 2025-11 |     9 | 67236-67244 |   136 |
+| 2026-01 |    18 | 67435-67530 |   154 |
+| 2026-02 |     9 | 68129-68137 |   163 |
+| 2026-03 |     5 | 68656-68660 |   168 |
+| 2026-05 |     9 | 69572-69580 |   177 |
+| 2026-06 |     9 | 100203-100211 |   186 |
+| 2026-07 |     9 | 100356-100364 |   195 |
+| 2026-08 |    36 | 100714-101193 |   231 |
+| 2026-09 |    18 | 101320-101424 |   249 |
+| **合计** | **270** | — | — |
+
+### Tech Verification Stars (JISHU SHIYAN)
+
+| Name | NORAD | Launch ID |
+|-|-|-|
+| JISHU SHIYAN 1A | 57288 | 2023-095A |
+| JISHU SHIYAN 1B | 57289 | 2023-095B |
+| JISHU SHIYAN 4A | 58691 | 2023-212A |
+| JISHU SHIYAN 4B | 58692 | 2023-212B |
+| JISHU SHIYAN 4C | 58693 | 2023-212C |
+| JISHU SHIYAN 6B | 63429 | 2025-067B |
+| JISHU SHIYAN 6C | 63430 | 2025-067C |
+| JISHU SHIYAN 6D | 63431 | 2025-067D |
+| JISHU SHIYAN 7A | 65617 | 2025-209A |
+| JISHU SHIYAN 7B | 65618 | 2025-209B |
+| JISHU SHIYAN 7C | 65619 | 2025-209C |
+| JISHU SHIYAN 7D | 65620 | 2025-209D |
+| JISHU SHIYAN 8A | 68687 | 2026-078A |
+| JISHU SHIYAN 9A | 68831 | 2026-091A |
+| JISHU SHIYAN 9B | 68832 | 2026-091B |
+| JISHU SHIYAN 9C | 68833 | 2026-091C |
+| JISHU SHIYAN 9D | 68834 | 2026-091D |
+| JISHU SHIYAN 10A | 69320 | 2026-120A |
+| JISHU SHIYAN 10B | 69321 | 2026-120B |
+| JISHU SHIYAN 10C | 69322 | 2026-120C |
+| JISHU SHIYAN 10D | 69323 | 2026-120D |
+
+### Key Observations
+
+- **Largest single-month launch**: 2026-08 (36 sats) — likely multi-launch burst
+- **Launch cadence**: ~9 sats/month baseline, occasionally +10-38 during active deployment
+- **NORAD range gap**: Jump from 69572 to 100203 on June '26 — implies new NORAD ID sequence start
+- **JISHU SHIYAN**: 21 tech verification sats across launches 1,4,6,7,8,9,10 (2023→2026)

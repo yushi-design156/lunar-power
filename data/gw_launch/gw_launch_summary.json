@@ -1,0 +1,135 @@
+{
+  "gw_a1_digui_total": 249,
+  "gw_a1_monthly_counts": {
+    "2024-08": 10,
+    "2025-01": 9,
+    "2025-03": 10,
+    "2025-05": 5,
+    "2025-06": 38,
+    "2025-07": 9,
+    "2025-08": 14,
+    "2025-09": 9,
+    "2025-10": 23,
+    "2025-11": 9,
+    "2026-01": 18,
+    "2026-02": 9,
+    "2026-03": 5,
+    "2026-05": 9,
+    "2026-06": 9,
+    "2026-07": 9,
+    "2026-08": 36,
+    "2026-09": 18
+  },
+  "norad_range": [
+    62323,
+    101424
+  ],
+  "gw_js_total": 21,
+  "gw_js_entries": [
+    {
+      "name": "HULIANWANG JISHU SHIYAN 1A",
+      "norad": 57288,
+      "ym": "2023-04"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 1B",
+      "norad": 57289,
+      "ym": "2023-04"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 4A",
+      "norad": 58691,
+      "ym": "2023-07"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 4B",
+      "norad": 58692,
+      "ym": "2023-07"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 4C",
+      "norad": 58693,
+      "ym": "2023-07"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 6B",
+      "norad": 63429,
+      "ym": "2025-03"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 6C",
+      "norad": 63430,
+      "ym": "2025-03"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 6D",
+      "norad": 63431,
+      "ym": "2025-03"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 7A",
+      "norad": 65617,
+      "ym": "2025-07"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 7B",
+      "norad": 65618,
+      "ym": "2025-07"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 7C",
+      "norad": 65619,
+      "ym": "2025-07"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 7D",
+      "norad": 65620,
+      "ym": "2025-07"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 8A",
+      "norad": 68687,
+      "ym": "2026-03"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 9A",
+      "norad": 68831,
+      "ym": "2026-04"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 9B",
+      "norad": 68832,
+      "ym": "2026-04"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 9C",
+      "norad": 68833,
+      "ym": "2026-04"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 9D",
+      "norad": 68834,
+      "ym": "2026-04"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 10A",
+      "norad": 69320,
+      "ym": "2026-04"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 10B",
+      "norad": 69321,
+      "ym": "2026-04"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 10C",
+      "norad": 69322,
+      "ym": "2026-04"
+    },
+    {
+      "name": "HULIANWANG JISHU SHIYAN 10D",
+      "norad": 69323,
+      "ym": "2026-04"
+    }
+  ]
+}

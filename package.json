@@ -13,5 +13,9 @@
     "doc": "docs",
     "test": "tests"
   },
-  "keywords": []
+  "keywords": [],
+  "devDependencies": {
+    "three": "^0.187.0",
+    "vitest": "^5.1.2"
+  }
 }

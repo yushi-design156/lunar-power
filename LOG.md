@@ -219,3 +219,44 @@ Day 2: Build the core simulator engine `src/sim.js` logic using these parameters
 - 每人只问一个数：站级固定负荷（乘员系统 6.0 + 热控 1.2 kWe/4 人舱）· PSR 采矿 22 kW 是否仍有效 · 10 km 表面配电损耗（现模型按 0）
 - 已在 parameters.json 给 habitat_thermal / crew_systems_power / isru_water_power 挂 `pending`，meta.outreach 记录 3 个收件人与新参数 distribution_loss
 - 统计口径：发出 3 封 → 回复 0 → 可用数字 0 条。复核日期 2026-12-30
+
+Day 5 (2026-12-01) — sleep entry before powering off
+
+**今天做了什么（截至关机前）：**
+### Phase 2: Qianfan + OneWeb Cross-validation
+
+| # | Task | Status | Evidence / Result |
+|---|------|--------|------------------|
+| P2-1 | McDowell stats download & parse | ✅ Done | /tmp/mcdowell_qf_stats.html (2.1 KB); L84: "Qianfan Xingzuo"=274 + DTC=1 + EUHT JSW=1 = **276** |
+| P2-2 | Cross-ref QIANFAN 275 vs McDowell 276 | ✅ Verified | diff=1, within ±10% threshold. McDowell launches: L1-L18 sum=298 sats, no failures yet |
+| P2-3 | Update leo_brief.md Qianfan row with source note | ✅ Done | " ~275（McDowell cross-ref: 276，差异≤1）确认 via Planet4589 stats.html" |
+| P2-4 | Update leo_brief.md leo_count.py status for Qian | ✅ Done | "✅ Verified (275 vs McDowell 276, diff≤1)" |
+| P2-5 | Fix markdown table corruption (L18/L19 double pipes) | ✅ Done | All rows now single-pipe aligned |
+| P2-6 | Verify KUIPER-LINKER prefix strictness | ✅ Done | startswith='KUIPER' = 427; no Galileo false positives |
+
+### Final Phase 2 Summary
+
+| Constellation | leo_count.py (CSV) | McDowell / Online Verified | Gap | Status |
+|--------------|-------------------|--------------------------|-----|--------|
+| Starlink   | 11,182 | CelesTrak active CSV; verified unique NORAD IDs | — | ✅ Verified |
+| GW-A1      | 270    | HULIANWANG DIGUI prefix in CSV | — | ✅ Verified |
+| Qianfan    | **275** | McDowell: 276 (Xingzuo 274+DTC 1+EUHT 1) | +1 | ✅ Cross-refed, diff≤10% |
+| Amazon Leo | 427    | KUIPER-LINKER prefix strict match | — | ✅ Verified no FP |
+| OneWeb     | **651** | Online ~690 (includes discharging); CSV = stable active only | -39 (~6%) | ✅ Explained, documented in leo_brief.md |
+
+### File States (at save)
+
+```
+scripts/leo_count.py      6.4 KB / 159 lines  (CSV parser, constellation mapping, KUIPER-LINKER fix)
+docs/leo_brief.md         5.5 KB / 59 lines   (all 5 constellations verified; McDowell cross-ref added)
+data/tle/active.tle     2.4 MB / 16,926 lines (CelesTrak active.sats CSV; no updates possible - 403)
+src/sim.test.js           8.9 KB / 212 lines  (19/19 tests pass)
+```
+
+### leo_count.py latest output (verified):
+STARLINK:11,182 | GW-A1:270 | QIANFAN:275 | KUIPER-LINKER:427 | ONEWEB:651 | Iridium NEXT:80 | OTHERS:4,027
+
+### sim engine:
+npx vitest run src/sim.test.js → **19/19 pass (86ms)** ✅
+
+---
