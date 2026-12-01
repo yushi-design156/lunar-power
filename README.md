@@ -1,5 +1,8 @@
 # 月球电力基地模拟器 v1.0（Lunar Power Base Simulator）
 
+**线上直接玩**：https://yushi-design156.github.io/lunar-power/docs/ · 首页 https://yushi-design156.github.io/lunar-power/
+（旁边还有一份：权力台 Earth Live Layer → https://yushi-design156.github.io/lunar-power/atlas/）
+
 一句话：**给定电源配置和人数，按小时算 30 天，告诉你停几小时电、要往月面送几吨、发射成本多少。**
 
 不是 3D 游戏，不是概念图。是一个可复现的计算器：34 个参数全部带来源，代码里没有写死的数字，
