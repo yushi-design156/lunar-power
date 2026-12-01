@@ -174,6 +174,16 @@
     </div>
   </div>
 
+  <!-- C1: 3D Scene -->
+  <div style="margin-top:16px">
+    <div class="panel">
+      <h2>C1 · 月球南极基地 3D (缩放/拖拽)</h2>
+      <div class="scene-container">
+        <canvas id="g3d"></canvas>
+      </div>
+    </div>
+  </div>
+
   <!-- 假设面板 -->
   <div class="panel" style="margin-top:16px">
     <h2>这次计算用到的假设（每一个都能追到来源）</h2>
@@ -203,6 +213,7 @@
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn" id="btn-json">导出本场景 JSON</button>
           <button class="btn" id="btn-cmd">复制复核命令</button>
+          <button class="btn" id="btn-save-scene" style="border-color:var(--vio);color:var(--vio)">保存场景 (0/3)</button>
         </div>
         <div class="note" id="cmdout" style="margin-top:8px"></div>
       </div>
@@ -816,6 +827,364 @@ $('btn-cmd').addEventListener('click', ()=>{
 
 render();
 window.addEventListener('resize', ()=>render());
+
+// === B5: Scenario Save & Compare (max 3 scenes) ===
+const SAVED_SCENES = []; // [{name, inputs, result}, ...]
+const SCENE_COLORS = ['#5ad1ff', '#6ee7a8', '#ffb454'];
+
+function getScenarioSnapshot() {
+  return {
+    name: document.getElementById('scene-name')?.value || '',
+    mode: S.mode,
+    site: S.site,
+    sizing: S.sizing,
+    persons: S.persons,
+    reactorKWe: S.reactorKWe,
+    isruKW: S.isruKW,
+    result: calc(pick()).r
+  };
+}
+
+$('btn-save-scene').addEventListener('click', () => {
+  const snap = getScenarioSnapshot();
+  if (!snap.name.trim()) {
+    snap.name = '场景 ' + (SAVED_SCENES.length + 1);
+  }
+  if (SAVED_SCENES.length >= 3) {
+    // Replace the oldest if full
+    SAVED_SCENES.shift();
+  }
+  SAVED_SCENES.push(snap);
+  $('btn-save-scene').textContent = '保存场景 (' + SAVED_SCENES.length + '/3)';
+  renderCompare();
+});
+
+function renderCompare() {
+  const area = $('compare-area');
+  if (SAVED_SCENES.length < 2) {
+    area.innerHTML = '';
+    return;
+  }
+  
+  const n = SAVED_SCENES.length;
+  const gridStyle = `grid-template-columns: repeat(${n}, 1fr)`;
+  let htmlStr = '<div class="panel" style="margin-top:16px"><h2>B5 · 场景对比 (' + n + '/3)</h2>';
+  
+  // Summary row
+  htmlStr += '<div class="compare-row" style="--nc:' + n + '">';
+  const rows = [
+    ['mode', '方案'],
+    ['site', '站点'],
+    ['persons', '人数'],
+    ['blackoutHours', '停电 h'],
+    ['unmetEnergyKWh', '未供电 kWh'],
+    ['minSOC', '最低 SOC'],
+    ['totalMassKg', '总质量 kg']
+  ];
+  
+  // Header row with labels
+  htmlStr += '<div class="compare-card"><h4>指标</h4></div>';
+  rows.forEach(([key]) => {
+    const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+    htmlStr += '<div class="compare-card" style="padding:6px 10px"><span style="font-size:11px;color:var(--dim)">' + label + '</span></div>';
+  });
+  
+  // Data rows
+  rows.forEach(([key]) => {
+    htmlStr += '<div class="compare-card" style="padding:6px 10px"><span style="font-family:var(--mono);font-size:12px">' + key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()) + '</span></div>';
+    for (let i = 0; i < n; i++) {
+      const scene = SAVED_SCENES[i];
+      let val;
+      if (key === 'minSOC') val = (scene.result.minSOC * 100).toFixed(0) + '%';
+      else if (key === 'totalMassKg') val = (scene.result.totalMassKg / 1000).toFixed(2) + ' t';
+      else val = scene.result[key] ?? '-';
+      const color = SCENE_COLORS[i];
+      htmlStr += '<div class="compare-card" style="padding:6px 10px;border-top:3px solid ' + color + '" data-sci="' + i + '">';
+      htmlStr += '<span class="cv" style="color:' + color + '">' + val + '</span></div>';
+    }
+  });
+  
+  // Mode comparison row
+  htmlStr += '<div class="compare-card" style="padding:6px 10px"><span style="font-size:11px;color:var(--dim)">mode</span></div>';
+  for (let i = 0; i < n; i++) {
+    const scene = SAVED_SCENES[i];
+    htmlStr += '<div class="compare-card" style="padding:6px 10px;border-top:3px solid ' + SCENE_COLORS[i] + '"><span class="cv" style="color:' + SCENE_COLORS[i] + '">' + scene.mode + '</span></div>';
+  }
+  
+  // Site comparison row
+  htmlStr += '<div class="compare-card" style="padding:6px 10px"><span style="font-size:11px;color:var(--dim)">site</span></div>';
+  for (let i = 0; i < n; i++) {
+    const scene = SAVED_SCENES[i];
+    htmlStr += '<div class="compare-card" style="padding:6px 10px;border-top:3px solid ' + SCENE_COLORS[i] + '"><span class="cv" style="color:' + SCENE_COLORS[i] + '">' + scene.site + '</span></div>';
+  }
+  
+  // Persons comparison row
+  htmlStr += '<div class="compare-card" style="padding:6px 10px"><span style="font-size:11px;color:var(--dim)">人数</span></div>';
+  for (let i = 0; i < n; i++) {
+    const scene = SAVED_SCENES[i];
+    htmlStr += '<div class="compare-card" style="padding:6px 10px;border-top:3px solid ' + SCENE_COLORS[i] + '"><span class="cv" style="color:' + SCENE_COLORS[i] + '">' + scene.persons + '</span></div>';
+  }
+  
+  htmlStr += '</div>'; // compare-row
+  
+  // Chart row with per-scene charts
+  if (n >= 2) {
+    htmlStr += '<div class="compare-row" style="--nc:' + n + ';margin-top:10px">';
+    for (let i = 0; i < n; i++) {
+      const scene = SAVED_SCENES[i];
+      const canvasId = 'c-scene-' + i;
+      htmlStr += '<div class="compare-card" style="padding:8px"><h4 style="color:' + SCENE_COLORS[i] + '">场景' + (i+1) + '</h4>';
+      htmlStr += '<canvas id="' + canvasId + '" height="100"></canvas></div>';
+    }
+    htmlStr += '</div>'; // compare-row
+  }
+  
+  htmlStr += '</div>'; // panel
+  area.innerHTML = htmlStr;
+  
+  // Draw per-scene SOC mini-charts
+  for (let i = 0; i < n; i++) {
+    const scene = SAVED_SCENES[i];
+    drawMiniChart('c-scene-' + i, SCENE_COLORS[i], generateSCOResult(scene));
+  }
+}
+
+function generateSCOResult(scene) {
+  // Generate a simplified SOC result from saved scenario inputs
+  const params = buildScenario(PARAMETERS, {
+    mode: scene.mode, site: scene.site, sizing: scene.sizing,
+    persons: scene.persons, reactorKWe: scene.reactorKWe, isruKW: scene.isruKW
+  });
+  return simulate(params.params);
+}
+
+function drawMiniChart(canvasId, color, result) {
+  const cv = document.getElementById(canvasId);
+  if (!cv || !result) return;
+  const ctx = cv.getContext('2d');
+  const w = cv.clientWidth;
+  const h = cv.clientHeight || 100;
+  cv.width = w * (window.devicePixelRatio || 1);
+  cv.height = h * (window.devicePixelRatio || 1);
+  ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+  
+  const pad = {l:30,r:6,t:6,b:12};
+  const n = result.batterySOC.length;
+  if (n < 2) return;
+  
+  // Axes
+  ctx.strokeStyle = '#232732';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, h - pad.b);
+  ctx.lineTo(w - pad.r, h - pad.b);
+  ctx.stroke();
+  
+  // SOC line
+  const X = i => pad.l + (w - pad.l - pad.r) * i / (n - 1);
+  const Y = v => h - pad.b - (h - pad.t - pad.b) * v;
+  
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(X(0), Y(result.batterySOC[0]));
+  for (let i = 1; i < n; i++) {
+    ctx.lineTo(X(i), Y(result.batterySOC[i]));
+  }
+  ctx.stroke();
+  
+  // D24 labels
+  ctx.fillStyle = '#5a6274';
+  ctx.font = '9px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  for (let d = 0; d <= Math.floor((n-1)/24); d += 5) {
+    ctx.fillText('D' + d, X(d * 24), h - pad.b + 10);
+  }
+}
+
+$('btn-clear-scenes').addEventListener('click', () => {
+  SAVED_SCENES.length = 0;
+  $('btn-save-scene').textContent = '保存场景 (0/3)';
+  renderCompare();
+});
+renderCompare();
+
+// === C1: Lunar South Pole 3D Scene (Three.js) ===
+let _sceneInitialized = false;
+
+function initC1Scene() {
+  if (_sceneInitialized || !PARAMETERS) return;
+  _sceneInitialized = true;
+
+  import('https://unpkg.com/three@0.187.0/build/three.module.js').then((THREE) => {
+    window.THREE = THREE;
+    return import('https://unpkg.com/three@0.187.0/examples/jsm/controls/OrbitControls.js');
+  }).then(({ defaults: OrbitControls }) => {
+    const container = document.getElementById('g3d');
+    if (!container) return;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000000);
+
+    const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 2000);
+    camera.position.set(30, 25, 30);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('g3d'), antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
+    scene.add(renderer);
+
+    // Single directional light (sun) — no atmosphere
+    const sunLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    sunLight.position.set(50, 30, 20);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    scene.add(sunLight);
+
+    // Very dim ambient (moon has no atmosphere)
+    scene.add(new THREE.AmbientLight(0x111122, 0.05));
+
+    const grid = new THREE.GridHelper(60, 30, 0x333333, 0x222222);
+    grid.position.y = 0.01;
+    scene.add(grid);
+
+    // Place objects from parameters.json
+    const getParam = (id) => {
+      if (!PARAMETERS || !PARAMETERS.params) return null;
+      const found = PARAMETERS.params.find(p => p.id === id);
+      return found ? found.typical : null;
+    };
+
+    const habDiam = getParam('habitat_diameter') || 6;
+    const habH = getParam('habitat_height') || 3.5;
+    const reactDiam = getParam('reactor_core_diameter') || 1.2;
+    const sunAngleDeg = getParam('sun_angle_shackleton') || 23;
+
+    const habMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.6 });
+    const reactMat = new THREE.MeshStandardMaterial({ color: 0x555566, roughness: 0.5, metalness: 0.7 });
+    const solarMat = new THREE.MeshStandardMaterial({ color: 0x1a237e, roughness: 0.3, metalness: 0.8 });
+    const landerMat = new THREE.MeshStandardMaterial({ color: 0xddcc99, roughness: 0.7 });
+
+    // Habitat (cylinder)
+    const habGeo = new THREE.CylinderGeometry(habDiam / 2, habDiam / 2, habH, 16);
+    const habitat = new THREE.Mesh(habGeo, habMat);
+    habitat.position.set(-8, habH / 2, -5);
+    habitat.castShadow = true;
+    habitat.receiveShadow = true;
+    scene.add(habitat);
+
+    // Reactor (cylinder) + radiators
+    const reactGeo = new THREE.CylinderGeometry(reactDiam / 2, reactDiam / 2, 3, 8);
+    const reactor = new THREE.Mesh(reactGeo, reactMat);
+    reactor.position.set(0, 1.5, -8);
+    reactor.castShadow = true;
+    scene.add(reactor);
+
+    const radLen = getParam('radiator_panel_length') || 3;
+    const radWid = getParam('radiator_panel_width') || 1.5;
+    for (let i = 0; i < 2; i++) {
+      const pGeo = new THREE.BoxGeometry(radLen, 0.05, radWid);
+      const panelMat = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.4, metalness: 0.9 });
+      const panel = new THREE.Mesh(pGeo, panelMat);
+      panel.position.set(3 + i * 2, 4, -8);
+      panel.castShadow = true;
+      scene.add(panel);
+    }
+
+    // Solar array panels (tilted for low sun angle)
+    const pLen = getParam('solar_array_panel_length') || 2.5;
+    const pWid = getParam('solar_array_panel_width') || 1.2;
+    const sunAngleRad = sunAngleDeg * Math.PI / 180;
+    for (let i = 0; i < 6; i++) {
+      const pGeo = new THREE.BoxGeometry(pLen, 0.05, pWid);
+      const panel = new THREE.Mesh(pGeo, solarMat);
+      panel.position.set(8 + (i % 3) * 2.5, 0.6, -10 + Math.floor(i / 3) * 2.5);
+      panel.rotation.x = -sunAngleRad - 0.1;
+      panel.castShadow = true;
+      scene.add(panel);
+    }
+
+    // Lander
+    const landerDiam = getParam('lander_diameter') || 5;
+    const landerH = getParam('lander_height') || 8;
+    const lGeo = new THREE.CylinderGeometry(landerDiam / 2, landerDiam / 2, landerH * 0.4, 16);
+    const landerBody = new THREE.Mesh(lGeo, landerMat);
+    landerBody.position.set(14, landerH * 0.2, -3);
+    landerBody.castShadow = true;
+    scene.add(landerBody);
+
+    for (let i = 0; i < 4; i++) {
+      const legGeo = new THREE.CylinderGeometry(0.05, 0.15, landerH * 0.6, 4);
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x888877 });
+      const leg = new THREE.Mesh(legGeo, legMat);
+      const a = (i / 4) * Math.PI * 2;
+      leg.position.set(14 + Math.cos(a) * landerDiam / 2, -landerH * 0.3, -3 + Math.sin(a) * landerDiam / 2);
+      scene.add(leg);
+    }
+
+    // Rover
+    const roverL = getParam('rover_length') || 4;
+    const roverW = getParam('rover_width') || 2.5;
+    const roverH = getParam('rover_height') || 2;
+    const roverGeo = new THREE.BoxGeometry(roverL, roverH * 0.4, roverW);
+    const roverMat = new THREE.MeshStandardMaterial({ color: 0xaa9966, roughness: 0.8 });
+    const rover = new THREE.Mesh(roverGeo, roverMat);
+    rover.position.set(-3, roverH * 0.2, 5);
+    rover.castShadow = true;
+    scene.add(rover);
+
+    // OrbitControls (inline implementation to avoid separate import)
+    let dragging = false, px = 0, py = 0;
+    let rotY = 0, rotX = 0.4;
+    const updateCam = () => {
+      const r = camera.position.length();
+      camera.position.x = r * Math.sin(rotY) * Math.cos(rotX);
+      camera.position.y = r * Math.sin(rotX);
+      camera.position.z = r * Math.cos(rotY) * Math.cos(rotX);
+      camera.lookAt(0, 0, 0);
+    };
+
+    container.addEventListener('mousedown', e => { dragging = true; px = e.clientX; py = e.clientY; });
+    container.addEventListener('mouseup', () => { dragging = false; });
+    container.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      rotY += (e.clientX - px) * 0.005;
+      rotX = Math.max(-Math.PI / 3, Math.min(Math.PI / 6, rotX + (e.clientY - py) * 0.005));
+      updateCam();
+      px = e.clientX; py = e.clientY;
+    });
+    container.addEventListener('touchstart', e => { if (e.touches.length === 1) { dragging = true; px = e.touches[0].clientX; py = e.touches[0].clientY; } });
+    container.addEventListener('touchend', () => { dragging = false; });
+    container.addEventListener('touchmove', e => {
+      if (!dragging || e.touches.length !== 1) return;
+      rotY += (e.touches[0].clientX - px) * 0.005;
+      rotX = Math.max(-Math.PI / 3, Math.min(Math.PI / 6, rotX + (e.touches[0].clientY - py) * 0.005));
+      updateCam();
+      px = e.touches[0].clientX; py = e.touches[0].clientY;
+    });
+    container.addEventListener('wheel', e => {
+      const r2 = camera.position.length() + e.deltaY * -0.05;
+      camera.position.set(r2 * Math.sin(rotY) * Math.cos(rotX), r2 * Math.sin(rotX), r2 * Math.cos(rotY) * Math.cos(rotX));
+      camera.lookAt(0, 0, 0);
+    });
+
+    function animate() { requestAnimationFrame(animate); renderer.render(scene, camera); }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+  }).catch(err => console.warn('C1 Three.js failed:', err));
+}
+
+initC1Scene();
 </script>
+  <!-- B5: Scenario Compare -->
+  <div id="compare-area" style="margin-top:16px"></div>
 </body>
 </html>
