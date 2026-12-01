@@ -106,7 +106,7 @@ Scenario: 40 kWe, 8 people, 3.83 t, 26% lander
 | T-3 | D3 power layer data collection (all layers) | ✅ Done | — | docs/power_layer_d3.md 完成 |
 | T-4 | leo_count.py + CSV parsing fix | ✅ Done | None | active.tle CSV parser working; 5 const verified |
 | T-5 | Qianfan cross-ref with McDowell stats | ✅ Done | McDowell data accessible | diff=+1, within ±10% threshold |
-| T-6 | sim test suite coverage expansion | ❌ TODO | None | Currently at 24/24 (basic only) |
+✅ Done | None | 38 tests passing; expanded sweepCrew boundary, degradation, sunFromFraction edge cases
 
 ### P1: Blocked / Needs User Action
 
@@ -167,26 +167,7 @@ ls -la scripts/leo_count.py docs/leo_brief.md data/tle/active.tle src/sim.test.j
 
 ## 六、Next Day Priority Order (Day 6+)
 
-1. **[T-6]** sim test coverage expansion (sweepCrew edge cases) — 最快可推进
-***[T-10] Complete*** (see T-10 above)
-3. **[T-12]** D3 transformer sub-district map — blocking for power grid analysis
-4. **[T-7]** Follow-up on 3 outreach emails — external signal needed
-
----
-
-*Last updated: 2026-12-01 ~01:00 UTC (power-off)*
-
-
-### T-10 Key Findings Summary
-
-| Metric | Value | Source |
-|--------|------|--------|
-| DIGUI production sats | 249 | `active.tle` parse |
-| JISHU SHIYAN tech demo | 21 | `active.tle` parse |
-| Total GW-A1 (CSV) | 270 | leo_count.py output (matches) |
-| Launch timeline | 2024-08 → 2026-09 | month-by-month from active.tle launch_id |
-| Largest burst | Jun '25 (38 sats); Sep '26? no, Aug '26 (36 sats) | active.tle per-month |
-| NORAD gap | jump 69572→100203 (Jun '26) | new sequence start |
-| Baseline cadence | ~9/month + occasional large bursts | derived from data |
-
-Data files: `data/leo/tg_launch/gw_launch_brief.md`, `data/leo/gw_launch/gw_launch_summary.json`
+***[T-6] COMPLETE*** (sim 38/38 pass + sweepCrew edge coverage)
+b***[T-10] Complete***
+3. **[T-12]** D3 sub-district transformer map — GIS overlay / SVG heatmap draft
+4. **[T-7]** Follow-up on 3 outreach emails (after 2026-12-30)

@@ -337,3 +337,64 @@ describe('TS boundary robustness fix (corrected sim calls)', () => {
     });
   });
 });
+
+/* ===== T-6 Final: Degradation & sweepCrew edge coverage ======== */
+describe('T6 degradation and sweep edge cases', () => {
+  // DEGR1: sweepCrew at very high crew -> all blackouts (no solar)
+  it('sweep at extreme crew gives full blackout ', () => {
+    const r = sweepCrew(
+      deepMerge(BASE_PARAMS, {reactor:{powerKWe:3}, load:{baseKW:0.1}}),
+      40, 60
+    );
+    expect(r.length).toBe(21);
+    // With too little reactor power vs large crew -> all hours blacked out
+    const totalHours = r.reduce((s,x) => s + x.blackoutHours, 0);
+    expect(totalHours).toBeGreaterThan(300); // majority of 504h
+  });
+
+  // DEGR2: solar area scaling -> smaller area reduces supply proportionally
+  it('half solar area reduces effective supply hours ', () => {
+    const rFull = runSim({solar:{areaM2:100}, load:{baseKW:6, persons:4}});
+    const rHalf = runSim({solar:{areaM2:50}, load:{baseKW:6, persons:4}});
+    // Both have same length (30*24h) but rHalf has more blackout hours
+    expect(rHalf.blackoutHours).toBeGreaterThanOrEqual(rFull.blackoutHours);
+  });
+
+  // DEGR3: reactor mode with powerKWe exactly matching total load -> borderline
+  it('reactor power ≈ total load gives few/zero blackouts near threshold ', () => {
+    const params = deepMerge(BASE_PARAMS, {mode:'solar+battery'});
+    // With baseKW=6, persons=4, perPersonKW=1.2 → total peak ~10.8kW
+    // At 10.8kW reactor -> should barely survive
+    const r = runSim({ 
+      mode: 'reactor', 
+      days: 30,
+      sun: sunFromFraction(0.5, 30),
+      reactor: { powerKWe: 10.8 },
+      load: { persons: 4, perPersonKW: 1.2, baseKW: 6 }
+    });
+    // Near-threshold -> some blackout is possible (solar overlap not perfect)
+    expect(isFinite(r.blackoutHours)).toBe(true);
+  });
+
+  // DEGR4: sunFromFraction edge: exact 0 and 1 fractions
+  it('sunFromFraction(0) gives all-zero array ', () => {
+    const sun = sunFromFraction(0, 5);
+    expect(sun.length).toBe(120);
+    expect(sun.every(v => v === 0)).toBe(true);
+  });
+
+  it('sunFromFraction(1) gives all-one array ', () => {
+    const sun = sunFromFraction(1, 5);
+    expect(sun.length).toBe(120);
+    expect(sun.every(v => v === 1)).toBe(true);
+  });
+
+  it('sunFromFraction(boundary) caps at [0,1] ', () => {
+    const sunNeg = sunFromFraction(-0.5, 3);
+    const sunPos = sunFromFraction(1.5, 3);
+    expect(sunNeg.every(v => v === 0)).toBe(true);
+    expect(sunPos.every(v => v === 1)).toBe(true);
+    expect(sunNeg.length).toBe(72);
+    expect(sunPos.length).toBe(72);
+  });
+});

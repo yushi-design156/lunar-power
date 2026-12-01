@@ -71,13 +71,14 @@ test('边界：反应堆 20 kWe 单堆模式 4 人不停电、5 人停电', () =
   assert.ok(bad.r.blackoutHours > 0, `5 人应停电，实际 ${bad.r.blackoutHours}`);
 });
 
-test('参数审计：34 个参数要么被代码引用，要么在 docs/param_usage.md 标为报告用', () => {
+test('参数审计：47 个参数要么被代码引用，要么在 docs/param_usage.md 标为报告用/渲染用', () => {
   const raw = JSON.parse(readFileSync(new URL('../parameters.json', import.meta.url)));
   const usage = readFileSync(new URL('../docs/param_usage.md', import.meta.url), 'utf8');
+  // 「报告用」「渲染用」都不进功率/质量/成本公式，都算已交代
   const reportOnly = new Set(
-    [...usage.matchAll(/^\|\s*`([a-z0-9_]+)`\s*\|[^|]*\|\s*报告用/gm)].map((m) => m[1]),
+    [...usage.matchAll(/^\|\s*`([a-z0-9_]+)`\s*\|[^|]*\|\s*(?:报告用|渲染用)/gm)].map((m) => m[1]),
   );
-  const files = ['src/sim.js', 'src/scenario.js', 'src/io.js', 'src/exporter.js', 'templates/sim.tmpl.html'];
+  const files = ['src/sim.js', 'src/scenario.js', 'src/io.js', 'src/exporter.js', 'src/scene/3d.js', 'templates/sim.tmpl.html'];
   const blob = files.map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
   const missing = raw.params
     .map((p) => p.id)

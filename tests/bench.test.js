@@ -1,9 +1,11 @@
 /**
  * lunar-power / tests/bench.test.js
- * B6: 性能测试。仅测仿真核心，不依赖浏览器。
+ * B6: 性能与数值连续性。node:test 写法 —— npm test 跑的是 `node --test tests/*.test.js`，
+ * 这里不能 import vitest，否则整个文件在建套件阶段就崩（TypeError: reading 'config'）。
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { simulate, sweepCrew, sunFromFraction } from '../src/sim.js';
 
 const BASE = () => ({
@@ -16,8 +18,8 @@ const BASE = () => ({
   solar: { areaM2: 65, insolationKWm2: 1.35, cellEfficiency: 0.21, specificPowerWPerKg: 60 },
 });
 
-describe('B6-P1: single sim() < 100ms', () => {
-  it('p95 of 10 runs < 100ms', () => {
+describe('B6-P1: 单次仿真耗时', () => {
+  it('10 次里第 9 快 < 100 ms', () => {
     const times = [];
     for (let i = 0; i < 10; i++) {
       const start = performance.now();
@@ -25,37 +27,37 @@ describe('B6-P1: single sim() < 100ms', () => {
       times.push(performance.now() - start);
     }
     times.sort((a, b) => a - b);
-    expect(times[8]).toBeLessThan(100);
+    assert.ok(times[8] < 100, `实测 ${times[8].toFixed(2)} ms`);
   });
 
-  it('single run < 50ms', () => {
+  it('单次 < 50 ms', () => {
     const start = performance.now();
     simulate(BASE());
-    expect(performance.now() - start).toBeLessThan(50);
+    const dt = performance.now() - start;
+    assert.ok(dt < 50, `实测 ${dt.toFixed(2)} ms`);
   });
 });
 
-describe('B6-P2: sweep + sensitivity budget', () => {
-  it('sweepCrew(1, 50) finishes in < 5s total', () => {
+describe('B6-P2: 扫描预算与质量合理性', () => {
+  it('sweepCrew(1, 50) 总耗时 < 5 s 且返回 50 行', () => {
     const start = performance.now();
     const result = sweepCrew(BASE(), 1, 50);
     const elapsed = performance.now() - start;
-    expect(result.length).toBe(50);
-    expect(elapsed).toBeLessThan(5000);
+    assert.equal(result.length, 50);
+    assert.ok(elapsed < 5000, `实测 ${elapsed.toFixed(0)} ms`);
   });
 
-  it('mass sanity: all totalMassKg finite and positive', () => {
+  it('质量全是有限正数', () => {
     const r = sweepCrew(BASE(), 1, 20);
-    expect(r.every(x => isFinite(x.totalMassKg))).toBe(true);
-    expect(r.every(x => x.totalMassKg > 0)).toBe(true);
+    assert.ok(r.every((x) => Number.isFinite(x.totalMassKg)));
+    assert.ok(r.every((x) => x.totalMassKg > 0));
   });
 
-  it('blackoutHours does not decrease when crew increases (with tolerance)', () => {
+  it('人数 +1 时停电时长不出现 >10 h 的跳变（步长连续性，不是单调性）', () => {
     const r = sweepCrew(BASE(), 2, 15);
-    let valid = true;
-    for (let i = 2; i < r.length && valid; i++) {
-      if (r[i].blackoutHours > r[i - 1].blackoutHours + 10) { valid = false; }
+    for (let i = 1; i < r.length; i++) {
+      assert.ok(r[i].blackoutHours <= r[i - 1].blackoutHours + 10,
+        `${i + 1} 人 ${r[i].blackoutHours} h vs ${i} 人 ${r[i - 1].blackoutHours} h`);
     }
-    expect(valid).toBe(true);
   });
 });
